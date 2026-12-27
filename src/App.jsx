@@ -1,0 +1,587 @@
+import { useMemo, useRef, useState } from 'react';
+import { ChevronLeft, ChevronRight, Compass, Dices } from 'lucide-react';
+import {
+  BACKGROUNDS,
+  CLASSES,
+  PRESENTATIONS,
+  SLIDE_IDS,
+  SPECIES,
+  STEP_META,
+} from './data/dndData';
+import AbilityScoresDrawer from './components/AbilityScoresDrawer';
+import ChoiceCard from './components/ChoiceCard';
+import HeroFinderQuizModal from './components/HeroFinderQuizModal';
+import InspectionModal from './components/InspectionModal';
+import IntroSlide from './components/IntroSlide';
+import { StatPopupModal } from './components/StatLinks';
+import SummarySheet from './components/SummarySheet';
+import TopHudBar from './components/TopHudBar';
+import { resolveSpeciesPortraitKey } from './utils/portraitRegistry';
+import { generateRandomHero } from './utils/randomizeHero';
+
+const INITIAL_CHARACTER = {
+  presentation: null,
+  species: null,
+  lineage: null,
+  classChoice: null,
+  subclass: null,
+  background: null,
+};
+
+function getStandardLineageOption(species) {
+  return {
+    id: 'standard-lineage',
+    name: 'Standard Lineage',
+    tag: 'UNIFIED',
+    icon: species?.icon || 'Shield',
+    accent: species?.accent || '#C9A25B',
+    portraitKey: species?.portraitKey,
+    summary: `${species?.name || 'This species'} has a single unified 2024 trait package — no extra subrace needed.`,
+    description: `In the 2024 Player's Handbook, ${species?.name || 'this species'} doesn't split into separate subraces. Every member receives the full core species traits automatically, so approve this card to continue straight to your Class!`,
+    traits: species?.traits || [
+      { label: 'Lineage Status', value: 'Full core 2024 PHB species traits included' },
+    ],
+  };
+}
+
+export default function App() {
+  const [currentSlide, setCurrentSlide] = useState(SLIDE_IDS.INTRO);
+  const [maxReachedIndex, setMaxReachedIndex] = useState(0);
+  const [character, setCharacter] = useState(INITIAL_CHARACTER);
+  const [characterName, setCharacterName] = useState('');
+  const [customPresentationNote, setCustomPresentationNote] = useState('');
+  const [inspectedItem, setInspectedItem] = useState(null);
+  const [isStatsGuideOpen, setIsStatsGuideOpen] = useState(false);
+  const [isQuizOpen, setIsQuizOpen] = useState(false);
+  const [activeStatPopup, setActiveStatPopup] = useState(null);
+  const [isMusicPlaying, setIsMusicPlaying] = useState(false);
+  const audioRef = useRef(null);
+  const hasAutoStartedRef = useRef(false);
+
+  const currentSlideIndex = STEP_META.findIndex((s) => s.id === currentSlide);
+
+  function handleRandomizeHero() {
+    const rolled = generateRandomHero(getStandardLineageOption);
+    setCharacter(rolled.character);
+    setCharacterName(rolled.characterName);
+    setCustomPresentationNote('');
+    setInspectedItem(null);
+    setMaxReachedIndex(STEP_META.length - 1);
+    setCurrentSlide(SLIDE_IDS.SUMMARY);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function handleApplyQuizRecommendation(classChoice, subclass) {
+    setCharacter((prev) => ({
+      ...prev,
+      classChoice,
+      subclass: subclass || null,
+    }));
+    const backgroundIdx = STEP_META.findIndex((s) => s.id === SLIDE_IDS.BACKGROUND);
+    setMaxReachedIndex((prev) => Math.max(prev, backgroundIdx));
+
+    // Smart navigation: if they haven't picked a Species yet, guide them to Gender/Species;
+    // otherwise go straight to Background (or Summary if Background is already chosen).
+    const nextSlide = !character.presentation
+      ? SLIDE_IDS.PRESENTATION
+      : !character.species
+        ? SLIDE_IDS.SPECIES
+        : !character.lineage
+          ? SLIDE_IDS.LINEAGE
+          : !character.background
+            ? SLIDE_IDS.BACKGROUND
+            : SLIDE_IDS.SUMMARY;
+
+    setCurrentSlide(nextSlide);
+    setInspectedItem(null);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function startMusic() {
+    const audio = audioRef.current;
+    if (!audio) return;
+    audio.volume = 0.45;
+    audio
+      .play()
+      .then(() => setIsMusicPlaying(true))
+      .catch(() => {
+        // Browser blocked autoplay until explicit user toggle
+        setIsMusicPlaying(false);
+      });
+  }
+
+  function handleToggleMusic() {
+    const audio = audioRef.current;
+    if (!audio) return;
+    hasAutoStartedRef.current = true;
+    if (audio.paused) {
+      startMusic();
+    } else {
+      audio.pause();
+      setIsMusicPlaying(false);
+    }
+  }
+
+  function goToSlide(slideId) {
+    const idx = STEP_META.findIndex((s) => s.id === slideId);
+    setCurrentSlide(slideId);
+    setInspectedItem(null);
+    if (idx > maxReachedIndex) {
+      setMaxReachedIndex(idx);
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function handleBackSlide() {
+    const idx = STEP_META.findIndex((s) => s.id === currentSlide);
+    if (idx > 0) {
+      goToSlide(STEP_META[idx - 1].id);
+    }
+  }
+
+  function handleStartOver() {
+    setCharacter(INITIAL_CHARACTER);
+    setCharacterName('');
+    setCustomPresentationNote('');
+    setInspectedItem(null);
+    setMaxReachedIndex(0);
+    setCurrentSlide(SLIDE_IDS.INTRO);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  // Dynamic lineage options for the approved species
+  const activeSpeciesPortraitKey = useMemo(
+    () => resolveSpeciesPortraitKey(character.species?.id, character.presentation?.id),
+    [character.species?.id, character.presentation?.id],
+  );
+
+  const lineageOptions = useMemo(() => {
+    if (!character.species) return [];
+    if (character.species.lineages && character.species.lineages.length > 0) {
+      return character.species.lineages.map((lin) => ({
+        ...lin,
+        portraitKey: lin.portraitKey || activeSpeciesPortraitKey,
+      }));
+    }
+    return [
+      {
+        ...getStandardLineageOption(character.species),
+        portraitKey: activeSpeciesPortraitKey,
+      },
+    ];
+  }, [character.species, activeSpeciesPortraitKey]);
+
+  // Dynamic 4 core 2024 subclasses for the approved class
+  const subclassOptions = useMemo(() => {
+    if (!character.classChoice) return [];
+    return character.classChoice.subclasses || [];
+  }, [character.classChoice]);
+
+  // Handle "[A] APPROVE & CONTINUE" from InspectionModal
+  function handleApproveItem(item) {
+    switch (currentSlide) {
+      case SLIDE_IDS.PRESENTATION: {
+        setCharacter((prev) => ({ ...prev, presentation: item }));
+        goToSlide(SLIDE_IDS.SPECIES);
+        break;
+      }
+      case SLIDE_IDS.SPECIES: {
+        const sameSpecies = character.species?.id === item.id;
+        setCharacter((prev) => ({
+          ...prev,
+          species: item,
+          // Preserve prior lineage ONLY if the user re-approved the same species
+          lineage: sameSpecies
+            ? prev.lineage
+            : item.lineages?.length
+              ? null
+              : getStandardLineageOption(item),
+        }));
+        // If species has lineages, always visit Lineage slide; otherwise still show clean Standard Lineage slide
+        goToSlide(SLIDE_IDS.LINEAGE);
+        break;
+      }
+      case SLIDE_IDS.LINEAGE: {
+        setCharacter((prev) => ({ ...prev, lineage: item }));
+        goToSlide(SLIDE_IDS.CLASS);
+        break;
+      }
+      case SLIDE_IDS.CLASS: {
+        const sameClass = character.classChoice?.id === item.id;
+        setCharacter((prev) => ({
+          ...prev,
+          classChoice: item,
+          subclass: sameClass ? prev.subclass : null,
+        }));
+        goToSlide(SLIDE_IDS.SUBCLASS);
+        break;
+      }
+      case SLIDE_IDS.SUBCLASS: {
+        setCharacter((prev) => ({ ...prev, subclass: item }));
+        goToSlide(SLIDE_IDS.BACKGROUND);
+        break;
+      }
+      case SLIDE_IDS.BACKGROUND: {
+        setCharacter((prev) => ({ ...prev, background: item }));
+        goToSlide(SLIDE_IDS.SUMMARY);
+        break;
+      }
+      default:
+        setInspectedItem(null);
+    }
+  }
+
+  // Slide metadata & headers
+  const slideHeader = (() => {
+    switch (currentSlide) {
+      case SLIDE_IDS.PRESENTATION:
+        return {
+          kicker: 'STEP 01 • GENDER',
+          title: 'Choose Your Gender',
+          subtitle:
+            'Select Masculine ♂ or Feminine ♀. Updates your hero’s pronouns in the Character Chronicle and selects matching species portraits.',
+          category: 'GENDER',
+        };
+      case SLIDE_IDS.SPECIES:
+        return {
+          kicker: 'STEP 02 • SPECIES (2024 PHB)',
+          title: 'Choose Your Species',
+          subtitle:
+            'All 10 core Player’s Handbook species. Click any portrait to inspect its 2024 traits and innate gifts.',
+          category: 'SPECIES',
+        };
+      case SLIDE_IDS.LINEAGE:
+        return {
+          kicker: `STEP 03 • ${character.species?.name?.toUpperCase() || 'SPECIES'} LINEAGE`,
+          title: character.species?.lineages?.length
+            ? `Choose Your ${character.species.name} Lineage`
+            : `${character.species?.name || 'Species'} — Standard Lineage`,
+          subtitle:
+            character.species?.lineagePrompt ||
+            'Review your unified 2024 lineage traits and continue to choose your Class.',
+          category: 'LINEAGE',
+        };
+      case SLIDE_IDS.CLASS:
+        return {
+          kicker: 'STEP 04 • CLASS (2024 PHB)',
+          title: 'Choose Your Class',
+          subtitle:
+            'All 12 core classes with primary stat, hit die, and combat role. Click a card to inspect its playstyle feel.',
+          category: 'CLASS',
+        };
+      case SLIDE_IDS.SUBCLASS:
+        return {
+          kicker: `STEP 05 • ${character.classChoice?.name?.toUpperCase() || 'CLASS'} SUBCLASS`,
+          title: `Choose Your ${character.classChoice?.name || 'Class'} Subclass`,
+          subtitle:
+            'Every 2024 PHB class unlocks one of 4 signature subclasses at 3rd level. Pick the path calling to your hero.',
+          category: 'SUBCLASS',
+        };
+      case SLIDE_IDS.BACKGROUND:
+        return {
+          kicker: 'STEP 06 • BACKGROUND & ORIGIN FEAT',
+          title: 'Choose Your Background',
+          subtitle:
+            'Your past defines your starting Origin Feat, skills, tool proficiency, and ability boosts.',
+          category: 'BACKGROUND',
+        };
+      default:
+        return null;
+    }
+  })();
+
+  // Determine the cards & grid layout for the current selection slide
+  const currentOptions = (() => {
+    switch (currentSlide) {
+      case SLIDE_IDS.PRESENTATION:
+        return {
+          items: PRESENTATIONS,
+          selectedId: character.presentation?.id,
+          gridClass: 'grid-cols-1 sm:grid-cols-2 max-w-2xl mx-auto',
+          showPortrait: false,
+        };
+      case SLIDE_IDS.SPECIES:
+        return {
+          items: SPECIES.map((sp) => ({
+            ...sp,
+            portraitKey: resolveSpeciesPortraitKey(sp.id, character.presentation?.id),
+          })),
+          selectedId: character.species?.id,
+          gridClass: 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-5',
+          showPortrait: true,
+        };
+      case SLIDE_IDS.LINEAGE:
+        return {
+          items: lineageOptions,
+          selectedId: character.lineage?.id,
+          gridClass:
+            lineageOptions.length === 1
+              ? 'grid-cols-1 max-w-md mx-auto'
+              : lineageOptions.length === 2
+                ? 'grid-cols-1 sm:grid-cols-2 max-w-2xl mx-auto'
+                : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3',
+          showPortrait: true,
+        };
+      case SLIDE_IDS.CLASS:
+        return {
+          items: CLASSES,
+          selectedId: character.classChoice?.id,
+          gridClass: 'grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4',
+          showPortrait: true,
+          fallbackPortraitKey: activeSpeciesPortraitKey,
+        };
+      case SLIDE_IDS.SUBCLASS:
+        return {
+          items: subclassOptions,
+          selectedId: character.subclass?.id,
+          gridClass: 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4',
+          showPortrait: false,
+        };
+      case SLIDE_IDS.BACKGROUND:
+        return {
+          items: BACKGROUNDS,
+          selectedId: character.background?.id,
+          gridClass: 'grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4',
+          showPortrait: false,
+        };
+      default:
+        return null;
+    }
+  })();
+
+  // Check if the player already has a selection on this slide so they can quickly advance if revisiting
+  const canQuickForward = Boolean(
+    currentSlide !== SLIDE_IDS.INTRO &&
+      currentSlide !== SLIDE_IDS.SUMMARY &&
+      currentOptions?.selectedId,
+  );
+
+  function handleQuickForward() {
+    if (currentSlideIndex < STEP_META.length - 1) {
+      goToSlide(STEP_META[currentSlideIndex + 1].id);
+    }
+  }
+
+  return (
+    <div className="min-h-screen flex flex-col">
+      {/* Persistent Looping Background Music */}
+      <audio
+        ref={audioRef}
+        src="/audio/above_the_kingdom_spire.mp3"
+        loop
+        preload="auto"
+      />
+
+      {/* Persistent Top RPG HUD */}
+      <TopHudBar
+        currentSlide={currentSlide}
+        maxReachedIndex={maxReachedIndex}
+        onJumpToSlide={goToSlide}
+        onOpenStatsGuide={() => setIsStatsGuideOpen(true)}
+        isMusicPlaying={isMusicPlaying}
+        onToggleMusic={handleToggleMusic}
+      />
+
+      {/* Main Content Stage */}
+      <main className="flex-1 w-full max-w-6xl mx-auto px-3 sm:px-6 py-6 sm:py-8">
+        {currentSlide === SLIDE_IDS.INTRO && (
+          <IntroSlide
+            onBegin={() => {
+              if (!hasAutoStartedRef.current) {
+                hasAutoStartedRef.current = true;
+                startMusic();
+              }
+              goToSlide(SLIDE_IDS.PRESENTATION);
+            }}
+            onOpenQuiz={() => setIsQuizOpen(true)}
+            onRandomize={handleRandomizeHero}
+          />
+        )}
+
+        {currentSlide === SLIDE_IDS.SUMMARY && (
+          <SummarySheet
+            character={character}
+            characterName={characterName}
+            onCharacterNameChange={setCharacterName}
+            customPresentationNote={customPresentationNote}
+            onEditSlide={goToSlide}
+            onStartOver={handleStartOver}
+            onRandomize={handleRandomizeHero}
+            onStatClick={(code) => setActiveStatPopup(code)}
+          />
+        )}
+
+        {slideHeader && currentOptions && (
+          <section key={currentSlide} className="animate-rpg-in">
+            {/* Compact Selected-So-Far Party Strip */}
+            {(character.species || character.classChoice || character.presentation) && (
+              <div className="mb-5 rpg-panel-deep px-3.5 py-2.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[0.72rem]">
+                <span className="font-pixel text-[0.48rem] text-[#A78BFA] uppercase">
+                  CURRENT BUILD:
+                </span>
+                {character.presentation && (
+                  <span className="text-[#E6C67E] font-medium">
+                    {character.presentation.name}
+                  </span>
+                )}
+                {character.species && (
+                  <span className="text-[#F1ECE1]">
+                    {character.species.name}
+                    {character.lineage && character.lineage.id !== 'standard-lineage'
+                      ? ` (${character.lineage.name})`
+                      : ''}
+                  </span>
+                )}
+                {character.classChoice && (
+                  <span className="text-[#DDD6FE] font-medium">
+                    {character.classChoice.name}
+                    {character.subclass ? ` — ${character.subclass.name}` : ''}
+                  </span>
+                )}
+                {character.background && (
+                  <span className="text-[#9EB3C2]">{character.background.name}</span>
+                )}
+              </div>
+            )}
+
+            {/* Slide Title Block */}
+            <div className="text-center mb-6">
+              <span className="inline-block font-pixel text-[0.55rem] px-2.5 py-1 bg-[#1B2C38] border border-[#8A6C36] text-[#E6C67E] tracking-wider uppercase mb-2.5">
+                {slideHeader.kicker}
+              </span>
+              <h1 className="font-display text-2xl sm:text-4xl font-bold text-[#FFF4D6] tracking-wide">
+                {slideHeader.title}
+              </h1>
+              <p className="mt-2 text-sm sm:text-base text-[#C2D2DE] max-w-2xl mx-auto">
+                {slideHeader.subtitle}
+              </p>
+
+              {(currentSlide === SLIDE_IDS.CLASS || currentSlide === SLIDE_IDS.SUBCLASS) && (
+                <div className="mt-4 inline-flex flex-wrap items-center justify-center gap-2.5 rpg-panel-deep px-3.5 py-2">
+                  <span className="text-xs text-[#C2D2DE]">Unsure which playstyle fits you?</span>
+                  <button
+                    type="button"
+                    onClick={() => setIsQuizOpen(true)}
+                    className="rpg-btn-arcane px-3 py-1.5 text-[0.5rem]"
+                  >
+                    <Compass className="w-3 h-3" />
+                    <span>CLASS &amp; SUBCLASS QUIZ</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleRandomizeHero}
+                    className="rpg-btn-secondary px-3 py-1.5 text-[0.5rem]"
+                  >
+                    <Dices className="w-3 h-3 text-[#E6C67E]" />
+                    <span>RANDOMIZE</span>
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {/* Responsive Option Card Grid */}
+            <div className={`grid gap-3.5 sm:gap-4 ${currentOptions.gridClass}`}>
+              {currentOptions.items.map((item) => (
+                <ChoiceCard
+                  key={item.id}
+                  item={item}
+                  isSelected={currentOptions.selectedId === item.id}
+                  showPortrait={currentOptions.showPortrait}
+                  fallbackPortraitKey={currentOptions.fallbackPortraitKey}
+                  metaLine={
+                    currentSlide === SLIDE_IDS.BACKGROUND
+                      ? `FEAT: ${item.originFeat}`
+                      : currentSlide === SLIDE_IDS.CLASS
+                        ? item.role
+                        : undefined
+                  }
+                  onSelect={(picked) => setInspectedItem(picked)}
+                  onStatClick={(code) => setActiveStatPopup(code)}
+                />
+              ))}
+            </div>
+
+            {/* Slide Bottom Navigation */}
+            <div className="mt-8 pt-4 border-t border-[#2C4759] flex flex-wrap items-center justify-between gap-3">
+              <button
+                type="button"
+                onClick={handleBackSlide}
+                className="rpg-btn-secondary px-4 py-2.5 text-[0.56rem]"
+              >
+                <ChevronLeft className="w-4 h-4" />
+                <span>{STEP_META[currentSlideIndex - 1]?.label.toUpperCase() || 'BACK'}</span>
+              </button>
+
+              <div className="flex items-center gap-2.5 ml-auto">
+                {maxReachedIndex >= STEP_META.length - 1 &&
+                  currentSlide !== SLIDE_IDS.SUMMARY && (
+                    <button
+                      type="button"
+                      onClick={() => goToSlide(SLIDE_IDS.SUMMARY)}
+                      className="rpg-btn-arcane px-3.5 py-2.5 text-[0.54rem]"
+                    >
+                      <span>BACK TO SUMMARY</span>
+                    </button>
+                  )}
+
+                {canQuickForward && (
+                  <button
+                    type="button"
+                    onClick={handleQuickForward}
+                    className="rpg-btn-primary px-4 py-2.5 text-[0.56rem]"
+                  >
+                    <span>{STEP_META[currentSlideIndex + 1]?.label.toUpperCase() || 'CONTINUE'}</span>
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                )}
+              </div>
+            </div>
+          </section>
+        )}
+      </main>
+
+      {/* Subtle Footer */}
+      <footer className="border-t border-[#243B4A] bg-[#0E151C]/80 py-3.5 px-4 text-center text-[0.7rem] text-[#7E96A7]">
+        Chronicles of the Realm — Unofficial D&amp;D 5e (2024 Rules) Character Concept Quiz.
+        All selections stay private in your browser until you copy or send them to your DM.
+      </footer>
+
+      {/* Inspection Modal ([A] Approve & Continue / [B] Go Back) */}
+      <InspectionModal
+        item={inspectedItem}
+        categoryLabel={slideHeader?.category || 'CHOICE'}
+        fallbackPortraitKey={
+          currentSlide === SLIDE_IDS.CLASS || currentSlide === SLIDE_IDS.SUBCLASS
+            ? activeSpeciesPortraitKey
+            : undefined
+        }
+        customNoteValue={customPresentationNote}
+        onCustomNoteChange={setCustomPresentationNote}
+        onApprove={handleApproveItem}
+        onBack={() => setInspectedItem(null)}
+        onStatClick={(code) => setActiveStatPopup(code)}
+      />
+
+      {/* Global Toggleable Ability Scores Guide Drawer */}
+      <AbilityScoresDrawer
+        isOpen={isStatsGuideOpen}
+        onClose={() => setIsStatsGuideOpen(false)}
+      />
+
+      {/* Class & Subclass Quiz Modal (7 combat + utility questions) */}
+      <HeroFinderQuizModal
+        isOpen={isQuizOpen}
+        onClose={() => setIsQuizOpen(false)}
+        onApplyRecommendation={handleApplyQuizRecommendation}
+        onStatClick={(code) => setActiveStatPopup(code)}
+      />
+
+      {/* Clickable Stat Description Mini Pop-up */}
+      <StatPopupModal
+        statCode={activeStatPopup}
+        onClose={() => setActiveStatPopup(null)}
+        onSelectStat={(code) => setActiveStatPopup(code)}
+      />
+    </div>
+  );
+}
