@@ -1,8 +1,17 @@
-import { BACKGROUNDS, CLASSES, PRESENTATIONS, SPECIES } from '../data/dndData';
+import {
+  BACKGROUNDS,
+  CLASSES,
+  DIVINE_ORDERS,
+  ELDRITCH_INVOCATIONS,
+  PRESENTATIONS,
+  SPECIES,
+} from '../data/dndData';
 import {
   canUseShield,
   getProficientArmors,
   getProficientWeapons,
+  INSTRUMENT_CATALOG,
+  MAX_BARD_INSTRUMENTS,
 } from '../data/gearData';
 import {
   ALL_SKILLS,
@@ -126,11 +135,24 @@ export function generateRandomHero(getStandardLineageOption) {
     bonuses[sorted[1]] = 1;
   }
 
+  // Level 1 Class Feature: Divine Order (Cleric) or Eldritch Invocation (Warlock)
+  const classFeature =
+    classChoice.id === 'cleric'
+      ? pickRandom(DIVINE_ORDERS)
+      : classChoice.id === 'warlock'
+        ? pickRandom(ELDRITCH_INVOCATIONS)
+        : null;
+
   // Level 1 Spells
   const classCast = CLASS_SPELLCASTING_LV1[classChoice.id];
+  const bonusCantrips =
+    classChoice.id === 'cleric' && classFeature?.id === 'thaumaturge' ? 1 : 0;
   const classCantrips =
-    classCast && classCast.cantrips > 0
-      ? pickUnique(SPELLS_BY_LIST[classCast.list].cantrips.map((s) => s.name), classCast.cantrips)
+    classCast && classCast.cantrips + bonusCantrips > 0
+      ? pickUnique(
+          SPELLS_BY_LIST[classCast.list].cantrips.map((s) => s.name),
+          classCast.cantrips + bonusCantrips,
+        )
       : [];
   const classLevel1 =
     classCast && classCast.level1 > 0
@@ -148,15 +170,22 @@ export function generateRandomHero(getStandardLineageOption) {
   const namePool = presentation.id === 'feminine' ? FEMININE_NAMES : MASCULINE_NAMES;
   const characterName = pickRandom(namePool);
 
-  // Starting Gear (armor, shield, up to 2 proficient weapons)
-  const profArmors = getProficientArmors(classChoice.id);
+  // Starting Gear (armor, shield, up to 2 proficient weapons, plus 3 instruments for Bard)
+  const profArmors = getProficientArmors(classChoice.id, classFeature?.id);
   const armorPick = pickRandom(profArmors);
   const shieldPick = canUseShield(classChoice.id) && Math.random() > 0.45;
-  const profWeapons = getProficientWeapons(classChoice.id);
+  const profWeapons = getProficientWeapons(classChoice.id, classFeature?.id);
   const weaponPicks = pickUnique(
     profWeapons.map((w) => w.name),
     Math.min(2, profWeapons.length),
   );
+  const instrumentPicks =
+    classChoice.id === 'bard'
+      ? pickUnique(
+          INSTRUMENT_CATALOG.map((i) => i.name),
+          MAX_BARD_INSTRUMENTS,
+        )
+      : [];
 
   return {
     characterName,
@@ -165,7 +194,7 @@ export function generateRandomHero(getStandardLineageOption) {
       species,
       lineage,
       classChoice,
-      subclass: null,
+      classFeature,
       background,
       proficiencies: {
         classSkills,
@@ -188,6 +217,7 @@ export function generateRandomHero(getStandardLineageOption) {
         armorId: armorPick?.id || 'unarmored',
         shield: shieldPick,
         weapons: weaponPicks,
+        instruments: instrumentPicks,
       },
     },
   };

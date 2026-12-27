@@ -12,7 +12,12 @@ import {
   TrendingUp,
   UserCheck,
 } from 'lucide-react';
-import { DM_CONFIG, getBuildProfile, SLIDE_IDS } from '../data/dndData';
+import {
+  DM_CONFIG,
+  getBuildProfile,
+  LEVEL_1_CLASS_FEATURE_CLASSES,
+  SLIDE_IDS,
+} from '../data/dndData';
 import {
   ARMOR_CATALOG,
   calculateArmorClass,
@@ -111,6 +116,20 @@ export default function SummarySheet({
     }
   }
 
+  const hasLv1Feature = LEVEL_1_CLASS_FEATURE_CLASSES.includes(character.classChoice?.id);
+  const featureLabel =
+    character.classChoice?.id === 'cleric'
+      ? 'Divine Order'
+      : character.classChoice?.id === 'warlock'
+        ? 'Eldritch Invocation'
+        : 'Class Feature';
+  const featureShortLabel =
+    character.classChoice?.id === 'cleric'
+      ? 'Divine Order'
+      : character.classChoice?.id === 'warlock'
+        ? 'Invocation'
+        : 'Feature';
+
   const rows = [
     {
       label: 'Gender',
@@ -136,6 +155,15 @@ export default function SummarySheet({
         ? `${character.classChoice.name} (${character.classChoice.hitDie})`
         : '—',
     },
+    ...(hasLv1Feature
+      ? [
+          {
+            label: `${featureLabel} (Lv 1)`,
+            slide: SLIDE_IDS.CLASS_FEATURE,
+            value: character.classFeature?.name || '—',
+          },
+        ]
+      : []),
     {
       label: 'Background',
       slide: SLIDE_IDS.BACKGROUND,
@@ -179,6 +207,7 @@ export default function SummarySheet({
           { label: 'Species', slide: SLIDE_IDS.SPECIES },
           { label: 'Lineage', slide: SLIDE_IDS.LINEAGE },
           { label: 'Class', slide: SLIDE_IDS.CLASS },
+          ...(hasLv1Feature ? [{ label: featureShortLabel, slide: SLIDE_IDS.CLASS_FEATURE }] : []),
           { label: 'Background', slide: SLIDE_IDS.BACKGROUND },
           { label: 'Proficiencies', slide: SLIDE_IDS.PROFICIENCIES },
           { label: 'Stats', slide: SLIDE_IDS.STATS },
@@ -493,6 +522,12 @@ export default function SummarySheet({
                         ? character.gear.weapons.join(', ')
                         : 'None selected'}
                     </span>
+                    {character.gear?.instruments?.length > 0 && (
+                      <span>
+                        <strong className="text-[#A78BFA]">Instruments:</strong>{' '}
+                        {character.gear.instruments.join(', ')}
+                      </span>
+                    )}
                   </div>
                 </button>
               );

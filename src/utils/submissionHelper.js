@@ -46,6 +46,17 @@ export function formatBuildSummary(character, rawName, customPresentationNote = 
     `Species        : ${species}`,
     `Lineage        : ${lineage}`,
     `Class          : ${cls} (Lv 1 | Primary: ${primaryStat} | Hit Die: ${hitDie})`,
+    ...(character.classFeature
+      ? [
+          `${
+            character.classChoice?.id === 'cleric'
+              ? 'Divine Order   '
+              : character.classChoice?.id === 'warlock'
+                ? 'Invocation     '
+                : 'Class Feature  '
+          }: ${character.classFeature.name}`,
+        ]
+      : []),
     `Combat Role    : ${role}`,
     `Background     : ${background}`,
     `Origin Feat    : ${originFeat}`,
@@ -124,6 +135,9 @@ export function formatBuildSummary(character, rawName, customPresentationNote = 
     if (character.gear?.weapons?.length > 0) {
       lines.push(`Weapons        : ${character.gear.weapons.join(', ')}`);
     }
+    if (character.gear?.instruments?.length > 0) {
+      lines.push(`Instruments    : ${character.gear.instruments.join(', ')}`);
+    }
   }
 
   const narrative = buildCharacterNarrative(character, rawName);
@@ -136,7 +150,6 @@ export function formatBuildSummary(character, rawName, customPresentationNote = 
     }
   }
 
-  lines.push(`Note: Subclasses unlock at Level 3 in D&D 2024 rules.`);
   lines.push(`=======================================`);
   lines.push(`Forged with Chronicles of the Realm (2024 Rules)`);
 

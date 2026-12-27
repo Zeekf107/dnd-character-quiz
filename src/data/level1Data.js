@@ -168,6 +168,24 @@ export const CLASS_RECOMMENDED_POINT_BUY = {
   wizard: { STR: 8, DEX: 14, CON: 14, INT: 15, WIS: 12, CHA: 8 },
 };
 
+// Exact 27-point Min-Max arrays using the 8–16 range:
+// Primary 16 (12) + Secondary 15 (9) + Tertiary 13 (5) + 9 (1) + 8 (0) + 8 (0) = 27 pts.
+// With a +2/+1 Background origin boost, Primary reaches 18 (+4 mod) and Secondary reaches 16 (+3 mod).
+export const CLASS_MIN_MAX_POINT_BUY = {
+  barbarian: { STR: 16, DEX: 13, CON: 15, INT: 8, WIS: 9, CHA: 8 },
+  bard: { STR: 8, DEX: 15, CON: 13, INT: 8, WIS: 9, CHA: 16 },
+  cleric: { STR: 13, DEX: 8, CON: 15, INT: 8, WIS: 16, CHA: 9 },
+  druid: { STR: 8, DEX: 13, CON: 15, INT: 9, WIS: 16, CHA: 8 },
+  fighter: { STR: 16, DEX: 13, CON: 15, INT: 8, WIS: 9, CHA: 8 },
+  monk: { STR: 9, DEX: 16, CON: 13, INT: 8, WIS: 15, CHA: 8 },
+  paladin: { STR: 16, DEX: 8, CON: 13, INT: 8, WIS: 9, CHA: 15 },
+  ranger: { STR: 8, DEX: 16, CON: 13, INT: 9, WIS: 15, CHA: 8 },
+  rogue: { STR: 8, DEX: 16, CON: 15, INT: 13, WIS: 9, CHA: 8 },
+  sorcerer: { STR: 8, DEX: 13, CON: 15, INT: 8, WIS: 9, CHA: 16 },
+  warlock: { STR: 8, DEX: 13, CON: 15, INT: 8, WIS: 9, CHA: 16 },
+  wizard: { STR: 8, DEX: 13, CON: 15, INT: 16, WIS: 9, CHA: 8 },
+};
+
 export function getPointBuySpent(scores) {
   return STAT_CODES.reduce((sum, code) => sum + (POINT_BUY_COSTS[scores?.[code] ?? 8] ?? 0), 0);
 }

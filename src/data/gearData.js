@@ -156,16 +156,21 @@ export const CLASS_GEAR_PROF = {
   wizard: { armorCats: ['Unarmored'], shield: false, weapons: 'simple' },
 };
 
-export function getProficientArmors(classId) {
+export function getProficientArmors(classId, classFeatureId) {
   const cfg = CLASS_GEAR_PROF[classId] || { armorCats: ['Unarmored'], shield: false };
-  return ARMOR_CATALOG.filter((a) => cfg.armorCats.includes(a.category));
+  const cats =
+    classId === 'cleric' && classFeatureId === 'protector' && !cfg.armorCats.includes('Heavy Armor')
+      ? [...cfg.armorCats, 'Heavy Armor']
+      : cfg.armorCats;
+  return ARMOR_CATALOG.filter((a) => cats.includes(a.category));
 }
 
 export function canUseShield(classId) {
   return Boolean(CLASS_GEAR_PROF[classId]?.shield);
 }
 
-export function getProficientWeapons(classId) {
+export function getProficientWeapons(classId, classFeatureId) {
+  if (classId === 'cleric' && classFeatureId === 'protector') return WEAPON_CATALOG;
   const mode = CLASS_GEAR_PROF[classId]?.weapons || 'simple';
   if (mode === 'all') return WEAPON_CATALOG;
   if (mode === 'monk') return WEAPON_CATALOG.filter((w) => w.monkOk);
@@ -230,3 +235,22 @@ export function calculateLevel1Hp(character, finalStatsOverride) {
     formula: parts.join(' '),
   };
 }
+
+// =============================================================================
+// Musical Instruments (Bard starting proficiencies — choose up to 3)
+// =============================================================================
+
+export const MAX_BARD_INSTRUMENTS = 3;
+
+export const INSTRUMENT_CATALOG = [
+  { id: 'lute', name: 'Lute', style: 'Stringed', note: 'Classic tavern balladry and melodic chords.' },
+  { id: 'lyre', name: 'Lyre', style: 'Stringed', note: 'Ancient, noble harp-like tones.' },
+  { id: 'viol', name: 'Viol', style: 'Stringed', note: 'Rich bowed melodies for court or drama.' },
+  { id: 'dulcimer', name: 'Dulcimer', style: 'Stringed', note: 'Bright hammered strings with rhythmic sparkle.' },
+  { id: 'flute', name: 'Flute', style: 'Woodwind', note: 'Light, nimble tunes ideal on the road.' },
+  { id: 'pan-flute', name: 'Pan Flute', style: 'Woodwind', note: 'Haunting, pastoral melodies of the wilds.' },
+  { id: 'shawm', name: 'Shawm', style: 'Woodwind', note: 'Bold double-reed horn for processions.' },
+  { id: 'bagpipes', name: 'Bagpipes', style: 'Woodwind', note: 'Thunderous march calls that rally allies.' },
+  { id: 'horn', name: 'Horn', style: 'Brass', note: 'Resonant battlefield signals and fanfare.' },
+  { id: 'drum', name: 'Drum', style: 'Percussion', note: 'Driving war-beats and steady marching tempo.' },
+];

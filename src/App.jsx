@@ -3,6 +3,9 @@ import { ChevronLeft, ChevronRight, Compass, Dices } from 'lucide-react';
 import {
   BACKGROUNDS,
   CLASSES,
+  DIVINE_ORDERS,
+  ELDRITCH_INVOCATIONS,
+  LEVEL_1_CLASS_FEATURE_CLASSES,
   PRESENTATIONS,
   SLIDE_IDS,
   SPECIES,
@@ -29,7 +32,7 @@ const INITIAL_CHARACTER = {
   species: null,
   lineage: null,
   classChoice: null,
-  subclass: null,
+  classFeature: null,
   background: null,
   proficiencies: {
     classSkills: [],
@@ -52,6 +55,7 @@ const INITIAL_CHARACTER = {
     armorId: 'unarmored',
     shield: false,
     weapons: [],
+    instruments: [],
   },
 };
 
@@ -99,10 +103,11 @@ export default function App() {
   }
 
   function handleApplyQuizRecommendation(classChoice) {
+    const needsLv1Feature = LEVEL_1_CLASS_FEATURE_CLASSES.includes(classChoice.id);
     setCharacter((prev) => ({
       ...prev,
       classChoice,
-      subclass: null,
+      classFeature: prev.classChoice?.id === classChoice.id ? prev.classFeature : null,
       proficiencies:
         prev.classChoice?.id === classChoice.id
           ? prev.proficiencies
@@ -111,19 +116,25 @@ export default function App() {
         prev.classChoice?.id === classChoice.id
           ? prev.spells
           : { ...prev.spells, classCantrips: [], classLevel1: [] },
+      gear:
+        prev.classChoice?.id === classChoice.id
+          ? prev.gear
+          : { armorId: 'unarmored', shield: false, weapons: [], instruments: [] },
     }));
     const classIdx = STEP_META.findIndex((s) => s.id === SLIDE_IDS.CLASS);
     setMaxReachedIndex((prev) => Math.max(prev, classIdx));
 
-    const nextSlide = !character.presentation
-      ? SLIDE_IDS.PRESENTATION
-      : !character.species
-        ? SLIDE_IDS.SPECIES
-        : !character.lineage
-          ? SLIDE_IDS.LINEAGE
-          : !character.background
-            ? SLIDE_IDS.BACKGROUND
-            : SLIDE_IDS.PROFICIENCIES;
+    const nextSlide = needsLv1Feature
+      ? SLIDE_IDS.CLASS_FEATURE
+      : !character.presentation
+        ? SLIDE_IDS.PRESENTATION
+        : !character.species
+          ? SLIDE_IDS.SPECIES
+          : !character.lineage
+            ? SLIDE_IDS.LINEAGE
+            : !character.background
+              ? SLIDE_IDS.BACKGROUND
+              : SLIDE_IDS.PROFICIENCIES;
 
     setCurrentSlide(nextSlide);
     setInspectedItem(null);
@@ -166,6 +177,14 @@ export default function App() {
   }
 
   function handleBackSlide() {
+    if (currentSlide === SLIDE_IDS.CLASS_FEATURE) {
+      goToSlide(SLIDE_IDS.CLASS);
+      return;
+    }
+    if (currentSlide === SLIDE_IDS.BACKGROUND && hasLv1Feature) {
+      goToSlide(SLIDE_IDS.CLASS_FEATURE);
+      return;
+    }
     const idx = STEP_META.findIndex((s) => s.id === currentSlide);
     if (idx > 0) {
       goToSlide(STEP_META[idx - 1].id);
@@ -243,10 +262,11 @@ export default function App() {
       }
       case SLIDE_IDS.CLASS: {
         const sameClass = character.classChoice?.id === item.id;
+        const needsLv1Feature = LEVEL_1_CLASS_FEATURE_CLASSES.includes(item.id);
         setCharacter((prev) => ({
           ...prev,
           classChoice: item,
-          subclass: null,
+          classFeature: sameClass ? prev.classFeature : null,
           proficiencies: sameClass
             ? prev.proficiencies
             : { ...prev.proficiencies, classSkills: [], expertiseSkills: [] },
@@ -255,7 +275,24 @@ export default function App() {
             : { ...prev.spells, classCantrips: [], classLevel1: [] },
           gear: sameClass
             ? prev.gear
-            : { armorId: 'unarmored', shield: false, weapons: [] },
+            : { armorId: 'unarmored', shield: false, weapons: [], instruments: [] },
+        }));
+        goToSlide(needsLv1Feature ? SLIDE_IDS.CLASS_FEATURE : SLIDE_IDS.BACKGROUND);
+        break;
+      }
+      case SLIDE_IDS.CLASS_FEATURE: {
+        const changedFeature = character.classFeature?.id !== item.id;
+        setCharacter((prev) => ({
+          ...prev,
+          classFeature: item,
+          spells:
+            changedFeature && prev.classChoice?.id === 'cleric'
+              ? { ...prev.spells, classCantrips: [] }
+              : prev.spells,
+          gear:
+            changedFeature && prev.classChoice?.id === 'cleric'
+              ? { ...prev.gear, armorId: 'unarmored', weapons: [] }
+              : prev.gear,
         }));
         goToSlide(SLIDE_IDS.BACKGROUND);
         break;
@@ -319,9 +356,24 @@ export default function App() {
           kicker: 'STEP 04 • CLASS (LEVEL 1)',
           title: 'Choose Your Class',
           subtitle:
-            'All 12 core 2024 classes with primary stat, hit die, and role. Subclasses unlock at Level 3 — no need to pick one for Level 1!',
+            'All 12 core classes with primary stat, hit die, and role. Clerics choose a Divine Order and Warlocks choose an Eldritch Invocation at Level 1.',
           category: 'CLASS',
         };
+      case SLIDE_IDS.CLASS_FEATURE: {
+        const isCleric = character.classChoice?.id === 'cleric';
+        return {
+          kicker: isCleric
+            ? 'STEP 04B • DIVINE ORDER (LV 1)'
+            : 'STEP 04B • ELDRITCH INVOCATION (LV 1)',
+          title: isCleric
+            ? 'Choose Your Divine Order'
+            : 'Choose Your Eldritch Invocation',
+          subtitle: isCleric
+            ? 'Select your Cleric’s sacred training: Protector (Heavy Armor & Martial Weapons) or Thaumaturge (+1 cantrip & stronger Arcana/Religion).'
+            : 'Select your Warlock’s Level 1 Eldritch Invocation to shape your pact magic, weapon, familiar, or defenses.',
+          category: isCleric ? 'DIVINE ORDER' : 'INVOCATION',
+        };
+      }
       case SLIDE_IDS.BACKGROUND:
         return {
           kicker: 'STEP 05 • BACKGROUND & ORIGIN FEAT',
@@ -375,6 +427,18 @@ export default function App() {
           showPortrait: true,
           fallbackPortraitKey: activeSpeciesPortraitKey,
         };
+      case SLIDE_IDS.CLASS_FEATURE: {
+        const isCleric = character.classChoice?.id === 'cleric';
+        const items = isCleric ? DIVINE_ORDERS : ELDRITCH_INVOCATIONS;
+        return {
+          items,
+          selectedId: character.classFeature?.id,
+          gridClass: isCleric
+            ? 'grid-cols-1 sm:grid-cols-2 max-w-3xl mx-auto'
+            : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3',
+          showPortrait: false,
+        };
+      }
       case SLIDE_IDS.BACKGROUND:
         return {
           items: BACKGROUNDS,
@@ -394,7 +458,19 @@ export default function App() {
       currentOptions?.selectedId,
   );
 
+  const hasLv1Feature = LEVEL_1_CLASS_FEATURE_CLASSES.includes(character.classChoice?.id);
+  const featureNavLabel =
+    character.classChoice?.id === 'cleric' ? 'DIVINE ORDER' : 'INVOCATION';
+
   function handleQuickForward() {
+    if (currentSlide === SLIDE_IDS.CLASS && hasLv1Feature) {
+      goToSlide(SLIDE_IDS.CLASS_FEATURE);
+      return;
+    }
+    if (currentSlide === SLIDE_IDS.CLASS_FEATURE) {
+      goToSlide(SLIDE_IDS.BACKGROUND);
+      return;
+    }
     if (currentSlideIndex < STEP_META.length - 1) {
       goToSlide(STEP_META[currentSlideIndex + 1].id);
     }
@@ -526,6 +602,7 @@ export default function App() {
                 {character.classChoice && (
                   <span className="text-[#DDD6FE] font-medium">
                     {character.classChoice.name}
+                    {character.classFeature ? ` (${character.classFeature.name})` : ''}
                   </span>
                 )}
                 {character.background && (
@@ -555,7 +632,7 @@ export default function App() {
                     className="rpg-btn-arcane px-3 py-1.5 text-[0.5rem]"
                   >
                     <Compass className="w-3 h-3" />
-                    <span>CLASS &amp; SUBCLASS QUIZ</span>
+                    <span>CLASS QUIZ</span>
                   </button>
                   <button
                     type="button"
@@ -599,7 +676,13 @@ export default function App() {
                 className="rpg-btn-secondary px-4 py-2.5 text-[0.56rem]"
               >
                 <ChevronLeft className="w-4 h-4" />
-                <span>{STEP_META[currentSlideIndex - 1]?.label.toUpperCase() || 'BACK'}</span>
+                <span>
+                  {currentSlide === SLIDE_IDS.CLASS_FEATURE
+                    ? 'CLASS'
+                    : currentSlide === SLIDE_IDS.BACKGROUND && hasLv1Feature
+                      ? featureNavLabel
+                      : STEP_META[currentSlideIndex - 1]?.label.toUpperCase() || 'BACK'}
+                </span>
               </button>
 
               <div className="flex items-center gap-2.5 ml-auto">
@@ -620,7 +703,13 @@ export default function App() {
                     onClick={handleQuickForward}
                     className="rpg-btn-primary px-4 py-2.5 text-[0.56rem]"
                   >
-                    <span>{STEP_META[currentSlideIndex + 1]?.label.toUpperCase() || 'CONTINUE'}</span>
+                    <span>
+                      {currentSlide === SLIDE_IDS.CLASS && hasLv1Feature
+                        ? featureNavLabel
+                        : currentSlide === SLIDE_IDS.CLASS_FEATURE
+                          ? 'BACKGROUND'
+                          : STEP_META[currentSlideIndex + 1]?.label.toUpperCase() || 'CONTINUE'}
+                    </span>
                     <ChevronRight className="w-4 h-4" />
                   </button>
                 )}

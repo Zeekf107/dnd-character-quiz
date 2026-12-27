@@ -1,6 +1,7 @@
-import { ChevronLeft, ChevronRight, Minus, Plus, RotateCcw, Sparkles, Star } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Flame, Minus, Plus, RotateCcw, Sparkles, Star } from 'lucide-react';
 import { ABILITY_SCORES_GUIDE } from '../data/dndData';
 import {
+  CLASS_MIN_MAX_POINT_BUY,
   CLASS_RECOMMENDED_POINT_BUY,
   DEFAULT_BASE_STATS,
   formatModifier,
@@ -50,8 +51,8 @@ export default function AbilityScoresSlide({
     });
   }
 
-  function applyRecommended() {
-    const preset = CLASS_RECOMMENDED_POINT_BUY[cls?.id] || {
+  function applyPreset(presetMap, forceTwoOne = false) {
+    const preset = presetMap[cls?.id] || {
       STR: 10,
       DEX: 14,
       CON: 14,
@@ -59,15 +60,18 @@ export default function AbilityScoresSlide({
       WIS: 12,
       CHA: 12,
     };
-    // Auto-assign background boosts favoring primary stat -> CON -> first eligible
+    const effectiveMode = forceTwoOne ? '2-1' : bonusMode;
+    // Auto-assign background boosts prioritizing highest preset score (Primary 16 -> +2 = 18, Secondary 15 -> +1 = 16, Tertiary 13 -> +1 = 14)
     const nextBonuses = {};
     if (eligibleList.length === 3) {
-      if (bonusMode === '1-1-1') {
+      if (effectiveMode === '1-1-1') {
         eligibleList.forEach((c) => {
           nextBonuses[c] = 1;
         });
       } else {
         const sorted = [...eligibleList].sort((a, b) => {
+          const scoreDiff = (preset[b] ?? 8) - (preset[a] ?? 8);
+          if (scoreDiff !== 0) return scoreDiff;
           const aPri = primaryCodes.has(a) ? 2 : a === 'CON' ? 1 : 0;
           const bPri = primaryCodes.has(b) ? 2 : b === 'CON' ? 1 : 0;
           return bPri - aPri;
@@ -78,9 +82,18 @@ export default function AbilityScoresSlide({
     }
     onChangeStats({
       ...statsState,
+      bonusMode: effectiveMode,
       base: { ...preset },
       bonuses: nextBonuses,
     });
+  }
+
+  function applyRecommended() {
+    applyPreset(CLASS_RECOMMENDED_POINT_BUY, false);
+  }
+
+  function applyMinMax() {
+    applyPreset(CLASS_MIN_MAX_POINT_BUY, true);
   }
 
   function handleReset() {
@@ -166,9 +179,20 @@ export default function AbilityScoresSlide({
             id="btn-recommended-stats"
             onClick={applyRecommended}
             className="rpg-btn-arcane px-3.5 py-2.5 text-[0.52rem]"
+            title="Balanced 27-point array tailored to your class"
           >
             <Sparkles className="w-3.5 h-3.5" />
             <span>RECOMMENDED</span>
+          </button>
+          <button
+            type="button"
+            id="btn-minmax-stats"
+            onClick={applyMinMax}
+            className="rpg-btn-primary px-3.5 py-2.5 text-[0.52rem]"
+            title="Dumps unused stats to 8 to push your primary stat to 16 (18 with +2 origin boost)"
+          >
+            <Flame className="w-3.5 h-3.5" />
+            <span>MIN-MAX</span>
           </button>
           <button
             type="button"
@@ -194,6 +218,13 @@ export default function AbilityScoresSlide({
               <span className="text-[#DDD6FE] font-semibold">{bg.originFeat}</span>
             </div>
           )}
+          {cls &&
+            eligibleList.length > 0 &&
+            !eligibleList.some((c) => primaryCodes.has(c)) && (
+              <div className="text-[0.7rem] text-[#FCD34D]">
+                Tip: Pick a Background with {cls.primaryStat} boost to reach 18 at Level 1 with Min-Max.
+              </div>
+            )}
         </div>
 
         <div className="flex items-center gap-2 shrink-0">

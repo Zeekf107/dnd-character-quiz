@@ -23,7 +23,14 @@ export default function SpellsSlide({
   const bg = character.background;
 
   const autoSpeciesSpells = getAutomaticSpeciesSpells(species, lineage);
-  const classCasting = CLASS_SPELLCASTING_LV1[cls?.id] || null;
+  const baseClassCasting = CLASS_SPELLCASTING_LV1[cls?.id] || null;
+  const isThaumaturge = cls?.id === 'cleric' && character.classFeature?.id === 'thaumaturge';
+  const classCasting = baseClassCasting
+    ? {
+        ...baseClassCasting,
+        cantrips: baseClassCasting.cantrips + (isThaumaturge ? 1 : 0),
+      }
+    : null;
   const bgMagic = BACKGROUND_MAGIC_INITIATE[bg?.id] || null;
 
   const classCantrips = spellsState.classCantrips || [];
@@ -62,7 +69,14 @@ export default function SpellsSlide({
         </h1>
         <p className="mt-2 text-sm sm:text-base text-[#C2D2DE] max-w-2xl mx-auto">
           Spells available at <strong className="text-[#E6C67E]">Level 1</strong> based on your
-          species, lineage, class, and Origin Feat. Subclass spells unlock at Level 3 in 2024 rules.
+          species, lineage, class, and Origin Feat.
+          {isThaumaturge && (
+            <>
+              {' '}
+              Includes <strong className="text-[#A78BFA]">+1 bonus cantrip</strong> from
+              Thaumaturge Divine Order.
+            </>
+          )}
         </p>
       </div>
 

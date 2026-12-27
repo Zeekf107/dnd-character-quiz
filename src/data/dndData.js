@@ -16,12 +16,141 @@ export const DM_CONFIG = {
   formspreeEndpoint: '',
 };
 
+export const LEVEL_1_CLASS_FEATURE_CLASSES = ['cleric', 'warlock'];
+
+export const DIVINE_ORDERS = [
+  {
+    id: 'protector',
+    name: 'Protector',
+    tag: 'MARTIAL',
+    accent: '#C9A25B',
+    icon: 'Shield',
+    summary: 'Trained for war with Martial Weapons and Heavy Armor.',
+    description:
+      'You have dedicated yourself to standing on the front line as a shield of faith. Protector grants proficiency with Martial Weapons and training with Heavy Armor right at Level 1.',
+    traits: [
+      { label: 'Weapons', value: 'Proficiency with Martial Weapons' },
+      { label: 'Armor', value: 'Training with Heavy Armor' },
+      { label: 'Playstyle', value: 'Stalwart frontline defender holding the line' },
+    ],
+  },
+  {
+    id: 'thaumaturge',
+    name: 'Thaumaturge',
+    tag: 'MYSTIC',
+    accent: '#A78BFA',
+    icon: 'Sparkles',
+    summary: 'Extra Cleric cantrip plus stronger Arcana and Religion checks.',
+    description:
+      'You channel deeper sacred lore and arcane understanding. Thaumaturge grants 1 extra Cleric cantrip and adds your Wisdom modifier (minimum +1) to Intelligence (Arcana) and Intelligence (Religion) checks.',
+    traits: [
+      { label: 'Spellcasting', value: 'Learn 1 extra Cleric cantrip (4 total at Lv 1)' },
+      { label: 'Knowledge Bonus', value: '+WIS mod (min +1) to Arcana & Religion checks' },
+      { label: 'Playstyle', value: 'Spell-focused divine scholar and ritual caster' },
+    ],
+  },
+];
+
+export const ELDRITCH_INVOCATIONS = [
+  {
+    id: 'armor-of-shadows',
+    name: 'Armor of Shadows',
+    tag: 'DEFENSE',
+    accent: '#60A5FA',
+    icon: 'Shield',
+    summary: 'Cast Mage Armor on yourself at will without spending a spell slot.',
+    description:
+      'Wreathe yourself in protective arcane force whenever danger threatens. You can cast Mage Armor on yourself at will without expending a spell slot (AC 13 + DEX).',
+    traits: [
+      { label: 'Effect', value: 'Cast Mage Armor on self at will (no slot)' },
+      { label: 'Prerequisite', value: 'None (Level 1 eligible)' },
+      { label: 'Playstyle', value: 'Higher reliable AC without light armor' },
+    ],
+  },
+  {
+    id: 'eldritch-mind',
+    name: 'Eldritch Mind',
+    tag: 'FOCUS',
+    accent: '#A78BFA',
+    icon: 'Eye',
+    summary: 'Advantage on Constitution saves to maintain Concentration.',
+    description:
+      'Your mind is steeled by eldritch discipline. You have Advantage on Constitution saving throws that you make to maintain Concentration on a spell.',
+    traits: [
+      { label: 'Effect', value: 'Advantage on Concentration saving throws' },
+      { label: 'Prerequisite', value: 'None (Level 1 eligible)' },
+      { label: 'Playstyle', value: 'Keeps Hex and control spells locked in reliably' },
+    ],
+  },
+  {
+    id: 'pact-of-the-blade',
+    name: 'Pact of the Blade',
+    tag: 'MELEE',
+    accent: '#EF4444',
+    icon: 'Sword',
+    summary: 'Conjure a magic pact weapon and attack using Charisma.',
+    description:
+      'As a Bonus Action, conjure a Simple or Martial melee weapon (or bond a magic weapon). You are proficient with it, can use Charisma instead of STR/DEX for attack and damage, and can deal Necrotic, Psychic, or Radiant damage.',
+    traits: [
+      { label: 'Effect', value: 'Bonus Action pact weapon; use CHA for attacks/damage' },
+      { label: 'Prerequisite', value: 'None (Level 1 eligible)' },
+      { label: 'Playstyle', value: 'Classic spellsword / hexblade-style skirmisher' },
+    ],
+  },
+  {
+    id: 'pact-of-the-chain',
+    name: 'Pact of the Chain',
+    tag: 'FAMILIAR',
+    accent: '#34D399',
+    icon: 'PawPrint',
+    summary: 'Learn Find Familiar with special upgraded forms (Imp, Quasit, etc.).',
+    description:
+      'You learn Find Familiar and can cast it as a Magic action without a spell slot. Choose from classic beasts or special forms including Imp, Pseudodragon, Quasit, Skeleton, Slaad Tadpole, Sphinx of Wonder, Sprite, or Venomous Snake.',
+    traits: [
+      { label: 'Effect', value: 'Free Find Familiar with upgraded pact forms' },
+      { label: 'Prerequisite', value: 'None (Level 1 eligible)' },
+      { label: 'Playstyle', value: 'Scout, spy, and combat companion synergy' },
+    ],
+  },
+  {
+    id: 'pact-of-the-tome',
+    name: 'Pact of the Tome',
+    tag: 'GRIMOIRE',
+    accent: '#C9A25B',
+    icon: 'BookOpen',
+    summary: 'Summon a Book of Shadows granting 3 extra cantrips & 2 rituals.',
+    description:
+      'Stitch together a Book of Shadows after a Short or Long Rest. Choose 3 cantrips and 2 1st-level Ritual spells from any class spell list — they count as Warlock spells while you hold the book.',
+    traits: [
+      { label: 'Effect', value: '+3 cantrips & +2 1st-level Ritual spells from any list' },
+      { label: 'Prerequisite', value: 'None (Level 1 eligible)' },
+      { label: 'Playstyle', value: 'Maximum arcane utility and ritual problem-solving' },
+    ],
+  },
+  {
+    id: 'lessons-of-the-first-ones',
+    name: 'Lessons of the First Ones',
+    tag: 'FEAT',
+    accent: '#E8C56E',
+    icon: 'Star',
+    summary: 'Gain an additional Origin Feat of your choice.',
+    description:
+      'You have received ancient knowledge from an elder entity of the multiverse, granting you one Origin Feat of your choice (such as Alert, Lucky, Tough, Skilled, or Magic Initiate).',
+    traits: [
+      { label: 'Effect', value: 'Gain 1 bonus Origin Feat at Level 1' },
+      { label: 'Prerequisite', value: 'None (Level 1 eligible)' },
+      { label: 'Playstyle', value: 'Flexible customization for any Warlock build' },
+    ],
+  },
+];
+
 export const SLIDE_IDS = {
   INTRO: 'intro',
   PRESENTATION: 'presentation',
   SPECIES: 'species',
   LINEAGE: 'lineage',
   CLASS: 'class',
+  CLASS_FEATURE: 'class-feature',
   BACKGROUND: 'background',
   PROFICIENCIES: 'proficiencies',
   STATS: 'stats',

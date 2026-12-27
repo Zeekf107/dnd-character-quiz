@@ -148,12 +148,18 @@ const CLASS_FRAGMENTS = {
     'Armed with sharp intellect and a carefully kept spellbook, {subj} studies as a Wizard, always searching for the exact arcane formula to turn the tide.',
 };
 
-const SUBCLASS_CLAUSE = (subclass) => {
-  if (!subclass) return '';
-  const desc = subclass.summary
-    ? subclass.summary.charAt(0).toLowerCase() + subclass.summary.slice(1).replace(/\.$/, '')
-    : 'a distinct martial or arcane tradition';
-  return `Drawn toward the ${subclass.name}, {poss} path emphasizes this specialty: ${desc}.`;
+const CLASS_FEATURE_CLAUSE = (classChoice, classFeature) => {
+  if (!classFeature) return '';
+  const desc = classFeature.summary
+    ? classFeature.summary.charAt(0).toLowerCase() + classFeature.summary.slice(1).replace(/\.$/, '')
+    : 'a signature Level 1 calling';
+  if (classChoice?.id === 'cleric') {
+    return `Sworn to the ${classFeature.name} Divine Order, {poss} sacred training emphasizes: ${desc}.`;
+  }
+  if (classChoice?.id === 'warlock') {
+    return `Bound by the ${classFeature.name} Eldritch Invocation, {poss} pact grants: ${desc}.`;
+  }
+  return `Guided by ${classFeature.name}, {poss} path emphasizes: ${desc}.`;
 };
 
 /**
@@ -184,13 +190,15 @@ export function buildCharacterNarrative(character, rawName = '') {
     });
   }
 
-  // Module 2: Class + Subclass
+  // Module 2: Class + Level 1 Class Feature (Divine Order / Eldritch Invocation)
   if (character.classChoice) {
     const classText =
       CLASS_FRAGMENTS[character.classChoice.id] ||
       `{subj} fights as a ${character.classChoice.name}, bringing vital strength to any adventuring party.`;
-    const subText = character.subclass ? SUBCLASS_CLAUSE(character.subclass) : '';
-    const combined = [classText, subText].filter(Boolean).join(' ');
+    const featureText = character.classFeature
+      ? CLASS_FEATURE_CLAUSE(character.classChoice, character.classFeature)
+      : '';
+    const combined = [classText, featureText].filter(Boolean).join(' ');
     paragraphs.push({
       id: 'vocation',
       label: 'Class & Path',

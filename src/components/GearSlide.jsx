@@ -1,10 +1,12 @@
-import { Check, ChevronLeft, ChevronRight, Shield, Sword } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, Music, Shield, Sword } from 'lucide-react';
 import {
   calculateArmorClass,
   calculateLevel1Hp,
   canUseShield,
   getProficientArmors,
   getProficientWeapons,
+  INSTRUMENT_CATALOG,
+  MAX_BARD_INSTRUMENTS,
   MAX_STARTING_WEAPONS,
 } from '../data/gearData';
 import { STAT_CODES } from '../data/level1Data';
@@ -20,10 +22,12 @@ export default function GearSlide({
 }) {
   const cls = character.classChoice;
   const classId = cls?.id;
+  const classFeatureId = character.classFeature?.id;
+  const isBard = classId === 'bard';
 
-  const armors = getProficientArmors(classId);
+  const armors = getProficientArmors(classId, classFeatureId);
   const shieldAllowed = canUseShield(classId);
-  const weapons = getProficientWeapons(classId);
+  const weapons = getProficientWeapons(classId, classFeatureId);
 
   const finalStats = Object.fromEntries(
     STAT_CODES.map((code) => [
@@ -35,6 +39,7 @@ export default function GearSlide({
   const selectedArmor = gearState.armorId || armors[0]?.id || 'unarmored';
   const useShield = Boolean(gearState.shield && shieldAllowed);
   const selectedWeapons = gearState.weapons || [];
+  const selectedInstruments = gearState.instruments || [];
 
   const acInfo = calculateArmorClass(classId, selectedArmor, useShield, finalStats);
   const hpInfo = calculateLevel1Hp(character, finalStats);
@@ -66,6 +71,21 @@ export default function GearSlide({
     onChangeGear({
       ...gearState,
       weapons: [...selectedWeapons, weaponName],
+    });
+  }
+
+  function toggleInstrument(instrumentName) {
+    if (selectedInstruments.includes(instrumentName)) {
+      onChangeGear({
+        ...gearState,
+        instruments: selectedInstruments.filter((i) => i !== instrumentName),
+      });
+      return;
+    }
+    if (selectedInstruments.length >= MAX_BARD_INSTRUMENTS) return;
+    onChangeGear({
+      ...gearState,
+      instruments: [...selectedInstruments, instrumentName],
     });
   }
 
@@ -268,6 +288,65 @@ export default function GearSlide({
             </div>
           ))}
         </div>
+
+        {/* Bard Musical Instruments Section */}
+        {isBard && (
+          <div className="rpg-panel p-4 sm:p-5 border-[#8B5CF6]/80 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#2C4759]">
+              <div className="flex items-center gap-2">
+                <Music className="w-5 h-5 text-[#A78BFA]" />
+                <h2 className="font-display text-lg font-bold text-[#DDD6FE]">
+                  Bard Musical Instruments — Choose up to {MAX_BARD_INSTRUMENTS}
+                </h2>
+              </div>
+              <span
+                className={`font-pixel text-[0.48rem] px-2.5 py-1 border ${
+                  selectedInstruments.length === MAX_BARD_INSTRUMENTS
+                    ? 'border-[#34D399] bg-[#10B981]/20 text-[#6EE7B7]'
+                    : 'border-[#A78BFA] bg-[#141D26] text-[#DDD6FE]'
+                }`}
+              >
+                {selectedInstruments.length} / {MAX_BARD_INSTRUMENTS}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+              {INSTRUMENT_CATALOG.map((inst) => {
+                const isSelected = selectedInstruments.includes(inst.name);
+                const isMaxed =
+                  !isSelected && selectedInstruments.length >= MAX_BARD_INSTRUMENTS;
+                return (
+                  <button
+                    key={inst.id}
+                    type="button"
+                    disabled={isMaxed}
+                    onClick={() => toggleInstrument(inst.name)}
+                    className={`text-left p-3 border-2 transition-all ${
+                      isSelected
+                        ? 'bg-[#2C4759] border-[#A78BFA] shadow-[0_0_12px_rgba(139,92,246,0.28)] cursor-pointer'
+                        : isMaxed
+                          ? 'bg-[#141D26]/60 border-[#2C4759] opacity-60 cursor-not-allowed'
+                          : 'bg-[#1B2C38] border-[#8A6C36]/60 hover:border-[#A78BFA] cursor-pointer'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-display text-sm font-bold text-[#F1ECE1]">
+                        {inst.name}
+                      </span>
+                      {isSelected && <Check className="w-4 h-4 text-[#A78BFA] shrink-0" />}
+                    </div>
+                    <div className="mt-0.5 font-pixel text-[0.42rem] text-[#E6C67E] uppercase">
+                      {inst.style}
+                    </div>
+                    <p className="mt-1 text-[0.72rem] text-[#C2D2DE] leading-snug">
+                      {inst.note}
+                    </p>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Bottom Navigation */}

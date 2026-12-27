@@ -5,9 +5,8 @@ import PortraitFrame from './PortraitFrame';
 import { StatLinksGroup } from './StatLinks';
 
 // 7 questions covering BOTH combat style and out-of-combat utility.
-// Each option awards points to `classes` (class IDs) and `subclasses`
-// (exact subclass IDs within those classes) so the recommendation narrows down
-// both the best class AND the strongest matching 2024 subclass.
+// Each option awards points to `classes` (and subtle playstyle `subclasses`
+// tie-breaker weights) to rank the top 3 Level 1 class matches.
 const QUIZ_QUESTIONS = [
   {
     id: 'combat_opener',
@@ -512,7 +511,7 @@ export default function HeroFinderQuizModal({
 
   function handleApplyCombo(combo) {
     if (!combo) return;
-    onApplyRecommendation(combo.classChoice, combo.subclass);
+    onApplyRecommendation(combo.classChoice);
     handleClose();
   }
 
@@ -521,7 +520,7 @@ export default function HeroFinderQuizModal({
       className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-[#0a1017]/82 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
-      aria-label="Class and Subclass Quiz"
+      aria-label="Class Quiz"
       onClick={(e) => {
         if (e.target === e.currentTarget) handleClose();
       }}
@@ -538,7 +537,7 @@ export default function HeroFinderQuizModal({
             <Compass className="w-5 h-5 text-[#E6C67E]" />
             <div>
               <h2 className="font-display text-lg font-bold text-[#E6C67E] leading-tight">
-                Class &amp; Subclass Quiz
+                Class Finder Quiz
               </h2>
               <p className="font-pixel text-[0.48rem] text-[#A78BFA] uppercase tracking-wider mt-0.5">
                 {isComplete
@@ -645,12 +644,15 @@ export default function HeroFinderQuizModal({
                     <h3 className="font-display text-2xl sm:text-3xl font-bold text-[#E6C67E] leading-tight">
                       {recommendation.primary.classChoice.name}
                     </h3>
-                    <div className="mt-1 font-pixel text-[0.54rem] text-[#A78BFA] uppercase tracking-wider">
-                      SUGGESTED SUBCLASS: {recommendation.primary.subclass?.name}
+                    <div className="mt-1 font-pixel text-[0.52rem] text-[#A78BFA] uppercase tracking-wider">
+                      {recommendation.primary.classChoice.id === 'cleric'
+                        ? 'LV 1 CHOICE: DIVINE ORDER (PROTECTOR / THAUMATURGE)'
+                        : recommendation.primary.classChoice.id === 'warlock'
+                          ? 'LV 1 CHOICE: ELDRITCH INVOCATION'
+                          : recommendation.primary.classChoice.role}
                     </div>
                     <p className="mt-2 text-xs sm:text-sm text-[#DDE7EE] leading-relaxed">
-                      {recommendation.primary.classChoice.summary}{' '}
-                      {recommendation.primary.subclass?.description}
+                      {recommendation.primary.classChoice.summary}
                     </p>
                     <div className="mt-3 flex flex-wrap items-center justify-center sm:justify-start gap-2">
                       <button
@@ -667,10 +669,10 @@ export default function HeroFinderQuizModal({
                 </div>
               </div>
 
-              {/* 2 Secondary Class-Subclass Combos */}
+              {/* 2 Secondary Class Matches */}
               <div>
                 <h4 className="font-pixel text-[0.54rem] text-[#C9A25B] uppercase tracking-wider mb-3">
-                  2 Secondary Class &amp; Subclass Matches
+                  2 Secondary Class Matches
                 </h4>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                   {recommendation.secondary.map((combo, idx) => (
@@ -695,8 +697,12 @@ export default function HeroFinderQuizModal({
                           <h5 className="font-display text-lg font-bold text-[#F1ECE1] leading-tight">
                             {combo.classChoice.name}
                           </h5>
-                          <div className="mt-0.5 font-pixel text-[0.44rem] text-[#A78BFA] uppercase leading-relaxed">
-                            {combo.subclass?.name}
+                          <div className="mt-0.5 font-pixel text-[0.42rem] text-[#A78BFA] uppercase leading-relaxed">
+                            {combo.classChoice.id === 'cleric'
+                              ? 'LV 1: DIVINE ORDER'
+                              : combo.classChoice.id === 'warlock'
+                                ? 'LV 1: ELDRITCH INVOCATION'
+                                : combo.classChoice.tag}
                           </div>
                         </div>
                       </div>
@@ -711,7 +717,7 @@ export default function HeroFinderQuizModal({
                       </div>
 
                       <p className="text-xs text-[#C7D5DF] leading-relaxed flex-1">
-                        {combo.subclass?.summary || combo.classChoice.summary}
+                        {combo.classChoice.summary}
                       </p>
 
                       <button
@@ -719,9 +725,7 @@ export default function HeroFinderQuizModal({
                         onClick={() => handleApplyCombo(combo)}
                         className="rpg-btn-secondary w-full py-2 text-[0.52rem]"
                       >
-                        <span>
-                          PICK {combo.classChoice.name.toUpperCase()} ({combo.subclass?.tag || 'PATH'})
-                        </span>
+                        <span>PICK {combo.classChoice.name.toUpperCase()}</span>
                       </button>
                     </div>
                   ))}
