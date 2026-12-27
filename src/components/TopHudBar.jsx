@@ -37,7 +37,7 @@ export default function TopHudBar({
         {/* Step Breadcrumbs (desktop / tablet) */}
         <nav
           aria-label="Character creation progress"
-          className="hidden lg:flex items-center gap-1"
+          className="hidden xl:flex items-center gap-0.5"
         >
           {STEP_META.slice(1).map((step, idx) => {
             const realIndex = idx + 1;
@@ -50,7 +50,7 @@ export default function TopHudBar({
                   type="button"
                   disabled={!isUnlocked}
                   onClick={() => isUnlocked && onJumpToSlide(step.id)}
-                  className={`px-2 py-1 text-[0.52rem] font-pixel transition-all border ${
+                  className={`px-1.5 py-1 text-[0.44rem] font-pixel transition-all border ${
                     isCurrent
                       ? 'bg-[#8B5CF6]/30 border-[#E6C67E] text-[#FFF8E7] shadow-[0_0_10px_rgba(139,92,246,0.35)]'
                       : isUnlocked
@@ -61,17 +61,17 @@ export default function TopHudBar({
                   {step.short} {step.label.toUpperCase()}
                 </button>
                 {idx < STEP_META.length - 2 && (
-                  <span className="w-2 h-[2px] bg-[#8A6C36]/40 mx-0.5" />
+                  <span className="w-1.5 h-[2px] bg-[#8A6C36]/40 mx-0.5" />
                 )}
               </div>
             );
           })}
         </nav>
 
-        {/* Compact mobile progress badge */}
+        {/* Compact mobile/tablet progress badge */}
         {currentSlide !== SLIDE_IDS.INTRO && (
-          <div className="lg:hidden font-pixel text-[0.52rem] text-[#E6C67E] bg-[#1B2C38] border border-[#8A6C36] px-2.5 py-1.5">
-            STEP {STEP_META[currentIndex]?.short || '01'}/07
+          <div className="xl:hidden font-pixel text-[0.52rem] text-[#E6C67E] bg-[#1B2C38] border border-[#8A6C36] px-2.5 py-1.5">
+            STEP {STEP_META[currentIndex]?.short || '01'}/10
           </div>
         )}
 

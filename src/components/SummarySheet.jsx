@@ -13,6 +13,16 @@ import {
   UserCheck,
 } from 'lucide-react';
 import { DM_CONFIG, getBuildProfile, SLIDE_IDS } from '../data/dndData';
+import {
+  ARMOR_CATALOG,
+  calculateArmorClass,
+  calculateLevel1Hp,
+} from '../data/gearData';
+import {
+  formatModifier,
+  getAutomaticSpeciesSpells,
+  STAT_CODES,
+} from '../data/level1Data';
 import { buildCharacterNarrative } from '../utils/narrativeBuilder';
 import {
   formatBuildSummary,
@@ -39,6 +49,35 @@ export default function SummarySheet({
   const resolvedName = resolveCharacterName(characterName);
   const summaryText = formatBuildSummary(character, characterName, customPresentationNote);
   const narrativeParagraphs = buildCharacterNarrative(character, characterName);
+
+  const bgSkills = character.background?.skills
+    ? character.background.skills.split(',').map((s) => s.trim()).filter(Boolean)
+    : [];
+  const allProficientSkills = Array.from(
+    new Set([
+      ...bgSkills,
+      ...(character.proficiencies?.classSkills || []),
+      ...(character.proficiencies?.speciesSkill ? [character.proficiencies.speciesSkill] : []),
+      ...(character.proficiencies?.skilledSkills || []),
+    ]),
+  ).sort();
+
+  const autoSpells = getAutomaticSpeciesSpells(character.species, character.lineage).map(
+    (s) => s.name,
+  );
+  const allCantrips = Array.from(
+    new Set([
+      ...autoSpells,
+      ...(character.spells?.classCantrips || []),
+      ...(character.spells?.featCantrips || []),
+    ]),
+  );
+  const allLevel1Spells = Array.from(
+    new Set([
+      ...(character.spells?.classLevel1 || []),
+      ...(character.spells?.featLevel1 || []),
+    ]),
+  );
 
   async function handleCopy() {
     try {
@@ -86,23 +125,16 @@ export default function SummarySheet({
       value: character.species?.name || '—',
     },
     {
-      label: 'Lineage / Subrace',
+      label: 'Lineage / Ancestry',
       slide: SLIDE_IDS.LINEAGE,
-      value:
-        character.lineage?.name ||
-        (character.species?.lineages?.length ? '—' : 'Standard Lineage'),
+      value: character.lineage?.name || 'Standard Lineage',
     },
     {
-      label: 'Class',
+      label: 'Class (Level 1)',
       slide: SLIDE_IDS.CLASS,
       value: character.classChoice
-        ? `${character.classChoice.name} (${character.classChoice.primaryStat} • ${character.classChoice.hitDie})`
+        ? `${character.classChoice.name} (${character.classChoice.hitDie})`
         : '—',
-    },
-    {
-      label: 'Subclass (Lv 3)',
-      slide: SLIDE_IDS.SUBCLASS,
-      value: character.subclass?.name || '—',
     },
     {
       label: 'Background',
@@ -122,24 +154,24 @@ export default function SummarySheet({
       <div className="text-center mb-6">
         <span className="inline-flex items-center gap-2 font-pixel text-[0.58rem] px-3 py-1.5 bg-[#8B5CF6]/20 border border-[#8B5CF6] text-[#DDD6FE] uppercase tracking-wider mb-3">
           <Sparkles className="w-3.5 h-3.5 text-[#E6C67E]" />
-          Legend Forged
+          Level 1 Legend Ready
         </span>
         <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#E6C67E] tracking-wide">
           Character Chronicle
         </h1>
         <p className="mt-2 text-sm sm:text-base text-[#C7D5DF] max-w-2xl mx-auto">
-          Review your approved 2024 build below, name your hero, and copy or email your concept
+          Review your finished Level 1 build below, name your hero, and copy or email your sheet
           straight to your Dungeon Master.
         </p>
       </div>
 
       {/* Quick Jump Edit Menu — toggle directly to any choice without stepping linearly */}
       <div
-        className="rpg-panel-deep mb-4 px-3 py-2.5 sm:px-4 flex flex-wrap items-center justify-center gap-2"
+        className="rpg-panel-deep mb-4 px-3 py-2.5 sm:px-4 flex flex-wrap items-center justify-center gap-1.5 sm:gap-2"
         role="navigation"
         aria-label="Jump directly to any character choice"
       >
-        <span className="font-pixel text-[0.48rem] text-[#A78BFA] uppercase tracking-wider mr-1">
+        <span className="font-pixel text-[0.46rem] text-[#A78BFA] uppercase tracking-wider mr-1">
           EDIT CHOICE:
         </span>
         {[
@@ -147,15 +179,18 @@ export default function SummarySheet({
           { label: 'Species', slide: SLIDE_IDS.SPECIES },
           { label: 'Lineage', slide: SLIDE_IDS.LINEAGE },
           { label: 'Class', slide: SLIDE_IDS.CLASS },
-          { label: 'Subclass', slide: SLIDE_IDS.SUBCLASS },
           { label: 'Background', slide: SLIDE_IDS.BACKGROUND },
+          { label: 'Proficiencies', slide: SLIDE_IDS.PROFICIENCIES },
+          { label: 'Stats', slide: SLIDE_IDS.STATS },
+          { label: 'Spells', slide: SLIDE_IDS.SPELLS },
+          { label: 'Gear', slide: SLIDE_IDS.GEAR },
         ].map((item) => (
           <button
             key={item.slide}
             type="button"
             id={`btn-summary-jump-${item.slide}`}
             onClick={() => onEditSlide(item.slide)}
-            className="font-pixel text-[0.5rem] px-2.5 py-1.5 border border-[#8A6C36]/80 bg-[#1B2C38] text-[#E6C67E] hover:border-[#E6C67E] hover:bg-[#2C4759] hover:text-[#FFF8E7] transition-colors cursor-pointer uppercase tracking-wider"
+            className="font-pixel text-[0.48rem] px-2 py-1.5 border border-[#8A6C36]/80 bg-[#1B2C38] text-[#E6C67E] hover:border-[#E6C67E] hover:bg-[#2C4759] hover:text-[#FFF8E7] transition-colors cursor-pointer uppercase tracking-wider"
           >
             {item.label}
           </button>
@@ -184,6 +219,38 @@ export default function SummarySheet({
               sublabel={`${character.species?.name || 'Hero'} ${character.classChoice?.name || ''}`}
               alt={`${resolvedName} portrait`}
             />
+
+            {(() => {
+              const finalStats = Object.fromEntries(
+                STAT_CODES.map((code) => [
+                  code,
+                  (character.stats?.base?.[code] ?? 8) + (character.stats?.bonuses?.[code] ?? 0),
+                ]),
+              );
+              const acInfo = calculateArmorClass(
+                character.classChoice?.id,
+                character.gear?.armorId,
+                character.gear?.shield,
+                finalStats,
+              );
+              const hpInfo = calculateLevel1Hp(character, finalStats);
+              return (
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="rpg-panel-deep p-2.5 text-center border-[#E6C67E]/80">
+                    <div className="font-pixel text-[0.44rem] text-[#E6C67E]">AC</div>
+                    <div className="font-display text-2xl font-bold text-[#FFF4D6] leading-tight mt-0.5">
+                      {acInfo.ac}
+                    </div>
+                  </div>
+                  <div className="rpg-panel-deep p-2.5 text-center border-[#34D399]/80">
+                    <div className="font-pixel text-[0.44rem] text-[#34D399]">MAX HP</div>
+                    <div className="font-display text-2xl font-bold text-[#6EE7B7] leading-tight mt-0.5">
+                      {hpInfo.hp}
+                    </div>
+                  </div>
+                </div>
+              );
+            })()}
 
             <div className="rpg-panel-deep p-3 space-y-2">
               <div className="flex items-center justify-between gap-2 text-xs">
@@ -276,7 +343,7 @@ export default function SummarySheet({
             {character.background && (
               <div className="rpg-panel-deep p-3.5 text-xs text-[#C7D5DF] flex flex-wrap items-center gap-x-5 gap-y-2">
                 <span>
-                  <strong className="text-[#E6C67E]">Skills:</strong> {character.background.skills}
+                  <strong className="text-[#E6C67E]">BG Skills:</strong> {character.background.skills}
                 </span>
                 <span className="inline-flex items-center gap-1.5 flex-wrap">
                   <strong className="text-[#E6C67E]">Boosts:</strong>
@@ -291,6 +358,145 @@ export default function SummarySheet({
                 </span>
               </div>
             )}
+
+            {/* Level 1 Ability Scores Grid */}
+            {character.stats?.base && (
+              <button
+                type="button"
+                onClick={() => onEditSlide(SLIDE_IDS.STATS)}
+                className="w-full rpg-panel-deep p-3.5 text-left hover:border-[#E6C67E] transition-colors cursor-pointer"
+                title="Click to edit Point Buy Ability Scores"
+              >
+                <div className="flex items-center justify-between mb-2.5">
+                  <span className="font-pixel text-[0.5rem] text-[#E6C67E] uppercase tracking-wider">
+                    Ability Scores (Point Buy + Origin)
+                  </span>
+                  <span className="font-pixel text-[0.44rem] text-[#A78BFA]">EDIT</span>
+                </div>
+                <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
+                  {STAT_CODES.map((code) => {
+                    const total =
+                      (character.stats.base[code] ?? 8) + (character.stats.bonuses?.[code] ?? 0);
+                    return (
+                      <div
+                        key={code}
+                        className="bg-[#0E151C] border border-[#2C4759] px-2 py-2 text-center"
+                      >
+                        <div className="font-pixel text-[0.44rem] text-[#9EB3C2]">{code}</div>
+                        <div className="font-display text-lg font-bold text-[#FFF4D6] leading-tight mt-0.5">
+                          {total}
+                        </div>
+                        <div className="font-pixel text-[0.48rem] text-[#34D399]">
+                          {formatModifier(total)}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </button>
+            )}
+
+            {/* Level 1 Proficiencies & Spells */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                onClick={() => onEditSlide(SLIDE_IDS.PROFICIENCIES)}
+                className="rpg-panel-deep p-3.5 text-left hover:border-[#E6C67E] transition-colors cursor-pointer space-y-1.5"
+                title="Click to edit Proficiencies"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="font-pixel text-[0.5rem] text-[#E6C67E] uppercase">
+                    Proficient Skills
+                  </span>
+                  <span className="font-pixel text-[0.44rem] text-[#A78BFA]">EDIT</span>
+                </div>
+                <p className="text-xs text-[#D6E1E8] leading-relaxed">
+                  {allProficientSkills.length > 0 ? allProficientSkills.join(', ') : '—'}
+                </p>
+                {character.proficiencies?.expertiseSkills?.length > 0 && (
+                  <p className="text-[0.72rem] text-[#DDD6FE]">
+                    <strong>Expertise:</strong> {character.proficiencies.expertiseSkills.join(', ')}
+                  </p>
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onEditSlide(SLIDE_IDS.SPELLS)}
+                className="rpg-panel-deep p-3.5 text-left hover:border-[#E6C67E] transition-colors cursor-pointer space-y-1.5"
+                title="Click to edit Level 1 Spells"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="font-pixel text-[0.5rem] text-[#E6C67E] uppercase">
+                    Level 1 Spells
+                  </span>
+                  <span className="font-pixel text-[0.44rem] text-[#A78BFA]">EDIT</span>
+                </div>
+                {allCantrips.length === 0 && allLevel1Spells.length === 0 ? (
+                  <p className="text-xs text-[#9EB3C2]">No Level 1 spells selected.</p>
+                ) : (
+                  <div className="space-y-1 text-xs text-[#D6E1E8] leading-snug">
+                    {allCantrips.length > 0 && (
+                      <p>
+                        <strong className="text-[#A78BFA]">Cantrips:</strong>{' '}
+                        {allCantrips.join(', ')}
+                      </p>
+                    )}
+                    {allLevel1Spells.length > 0 && (
+                      <p>
+                        <strong className="text-[#E6C67E]">1st Level:</strong>{' '}
+                        {allLevel1Spells.join(', ')}
+                      </p>
+                    )}
+                  </div>
+                )}
+              </button>
+            </div>
+
+            {/* Level 1 Starting Gear & Armor Class */}
+            {(() => {
+              const finalStats = Object.fromEntries(
+                STAT_CODES.map((code) => [
+                  code,
+                  (character.stats?.base?.[code] ?? 8) + (character.stats?.bonuses?.[code] ?? 0),
+                ]),
+              );
+              const armorObj = ARMOR_CATALOG.find((a) => a.id === character.gear?.armorId);
+              const acInfo = calculateArmorClass(
+                character.classChoice?.id,
+                character.gear?.armorId,
+                character.gear?.shield,
+                finalStats,
+              );
+              return (
+                <button
+                  type="button"
+                  onClick={() => onEditSlide(SLIDE_IDS.GEAR)}
+                  className="w-full rpg-panel-deep p-3.5 text-left hover:border-[#E6C67E] transition-colors cursor-pointer space-y-1.5"
+                  title="Click to edit Starting Armor & Weapons"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="font-pixel text-[0.5rem] text-[#E6C67E] uppercase">
+                      Starting Gear &amp; Armor Class
+                    </span>
+                    <span className="font-pixel text-[0.44rem] text-[#A78BFA]">EDIT</span>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-[#D6E1E8]">
+                    <span>
+                      <strong className="text-[#E6C67E]">AC:</strong>{' '}
+                      <span className="font-bold text-[#34D399]">{acInfo.ac}</span> ({armorObj?.name || 'Unarmored'}
+                      {character.gear?.shield ? ' + Shield' : ''})
+                    </span>
+                    <span>
+                      <strong className="text-[#E6C67E]">Weapons:</strong>{' '}
+                      {character.gear?.weapons?.length > 0
+                        ? character.gear.weapons.join(', ')
+                        : 'None selected'}
+                    </span>
+                  </div>
+                </button>
+              );
+            })()}
 
             {/* Modular Plug-and-Play Character Chronicle Paragraphs */}
             {narrativeParagraphs.length > 0 && (

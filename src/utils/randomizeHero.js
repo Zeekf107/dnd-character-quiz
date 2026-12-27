@@ -1,4 +1,19 @@
 import { BACKGROUNDS, CLASSES, PRESENTATIONS, SPECIES } from '../data/dndData';
+import {
+  canUseShield,
+  getProficientArmors,
+  getProficientWeapons,
+} from '../data/gearData';
+import {
+  ALL_SKILLS,
+  BACKGROUND_MAGIC_INITIATE,
+  CLASS_PROFICIENCIES,
+  CLASS_RECOMMENDED_POINT_BUY,
+  CLASS_SPELLCASTING_LV1,
+  ELF_KEEN_SENSES_OPTIONS,
+  parseStatCodes,
+  SPELLS_BY_LIST,
+} from '../data/level1Data';
 
 const MASCULINE_NAMES = [
   'Thalor',
@@ -30,23 +45,118 @@ function pickRandom(list) {
   return list[Math.floor(Math.random() * list.length)];
 }
 
+function pickUnique(list, count, excluded = new Set()) {
+  const pool = list.filter((item) => !excluded.has(item));
+  const copy = [...pool];
+  const result = [];
+  while (result.length < count && copy.length > 0) {
+    const idx = Math.floor(Math.random() * copy.length);
+    result.push(copy.splice(idx, 1)[0]);
+  }
+  return result;
+}
+
 /**
- * Rolls a complete, valid random D&D 5e (2024) character build.
+ * Rolls a complete, valid Level 1 D&D 5e (2024) character build including
+ * proficiencies, 27-point buy ability scores + background boosts, and Level 1 spells.
  */
 export function generateRandomHero(getStandardLineageOption) {
   const presentation = pickRandom(PRESENTATIONS);
   const species = pickRandom(SPECIES);
-  const lineage =
-    species.lineages && species.lineages.length > 0
-      ? pickRandom(species.lineages)
-      : getStandardLineageOption(species);
+  // Aasimar Celestial Revelation unlocks at Lv 3, so at Level 1 all Aasimar use Standard Lineage.
+  const hasLv1Lineage =
+    species.id !== 'aasimar' && species.lineages && species.lineages.length > 0;
+  const lineage = hasLv1Lineage
+    ? pickRandom(species.lineages)
+    : getStandardLineageOption(species);
 
   const classChoice = pickRandom(CLASSES);
-  const subclass = pickRandom(classChoice.subclasses || []);
   const background = pickRandom(BACKGROUNDS);
+
+  // Proficiencies
+  const bgSkills = background.skills
+    ? background.skills.split(',').map((s) => s.trim()).filter(Boolean)
+    : [];
+  const used = new Set(bgSkills);
+
+  let speciesSkill = null;
+  if (species.id === 'elf') {
+    speciesSkill = pickUnique(ELF_KEEN_SENSES_OPTIONS, 1, used)[0] || null;
+    if (speciesSkill) used.add(speciesSkill);
+  } else if (species.id === 'human') {
+    speciesSkill = pickUnique(ALL_SKILLS.map((s) => s.name), 1, used)[0] || null;
+    if (speciesSkill) used.add(speciesSkill);
+  }
+
+  const classProf = CLASS_PROFICIENCIES[classChoice.id];
+  const classSkills = pickUnique(classProf?.skillOptions || [], classProf?.skillCount || 2, used);
+  classSkills.forEach((s) => used.add(s));
+
+  const skilledSkills =
+    background.originFeat === 'Skilled'
+      ? pickUnique(ALL_SKILLS.map((s) => s.name), 3, used)
+      : [];
+  skilledSkills.forEach((s) => used.add(s));
+
+  const expertiseSkills = classProf?.expertiseCount
+    ? pickUnique(Array.from(used), classProf.expertiseCount)
+    : [];
+
+  // Point Buy + Origin Modifiers
+  const base = {
+    ...(CLASS_RECOMMENDED_POINT_BUY[classChoice.id] || {
+      STR: 10,
+      DEX: 14,
+      CON: 14,
+      INT: 10,
+      WIS: 12,
+      CHA: 12,
+    }),
+  };
+  const primaryCodes = new Set(parseStatCodes(classChoice.primaryStat));
+  const eligible = parseStatCodes(background.stats);
+  const bonuses = {};
+  if (eligible.length >= 2) {
+    const sorted = [...eligible].sort((a, b) => {
+      const aPri = primaryCodes.has(a) ? 2 : a === 'CON' ? 1 : 0;
+      const bPri = primaryCodes.has(b) ? 2 : b === 'CON' ? 1 : 0;
+      return bPri - aPri;
+    });
+    bonuses[sorted[0]] = 2;
+    bonuses[sorted[1]] = 1;
+  }
+
+  // Level 1 Spells
+  const classCast = CLASS_SPELLCASTING_LV1[classChoice.id];
+  const classCantrips =
+    classCast && classCast.cantrips > 0
+      ? pickUnique(SPELLS_BY_LIST[classCast.list].cantrips.map((s) => s.name), classCast.cantrips)
+      : [];
+  const classLevel1 =
+    classCast && classCast.level1 > 0
+      ? pickUnique(SPELLS_BY_LIST[classCast.list].level1.map((s) => s.name), classCast.level1)
+      : [];
+
+  const bgMagic = BACKGROUND_MAGIC_INITIATE[background.id];
+  const featCantrips = bgMagic
+    ? pickUnique(SPELLS_BY_LIST[bgMagic.list].cantrips.map((s) => s.name), bgMagic.cantrips)
+    : [];
+  const featLevel1 = bgMagic
+    ? pickUnique(SPELLS_BY_LIST[bgMagic.list].level1.map((s) => s.name), bgMagic.level1)
+    : [];
 
   const namePool = presentation.id === 'feminine' ? FEMININE_NAMES : MASCULINE_NAMES;
   const characterName = pickRandom(namePool);
+
+  // Starting Gear (armor, shield, up to 2 proficient weapons)
+  const profArmors = getProficientArmors(classChoice.id);
+  const armorPick = pickRandom(profArmors);
+  const shieldPick = canUseShield(classChoice.id) && Math.random() > 0.45;
+  const profWeapons = getProficientWeapons(classChoice.id);
+  const weaponPicks = pickUnique(
+    profWeapons.map((w) => w.name),
+    Math.min(2, profWeapons.length),
+  );
 
   return {
     characterName,
@@ -55,8 +165,30 @@ export function generateRandomHero(getStandardLineageOption) {
       species,
       lineage,
       classChoice,
-      subclass,
+      subclass: null,
       background,
+      proficiencies: {
+        classSkills,
+        speciesSkill,
+        skilledSkills,
+        expertiseSkills,
+      },
+      stats: {
+        base,
+        bonusMode: '2-1',
+        bonuses,
+      },
+      spells: {
+        classCantrips,
+        classLevel1,
+        featCantrips,
+        featLevel1,
+      },
+      gear: {
+        armorId: armorPick?.id || 'unarmored',
+        shield: shieldPick,
+        weapons: weaponPicks,
+      },
     },
   };
 }

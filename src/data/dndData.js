@@ -22,8 +22,11 @@ export const SLIDE_IDS = {
   SPECIES: 'species',
   LINEAGE: 'lineage',
   CLASS: 'class',
-  SUBCLASS: 'subclass',
   BACKGROUND: 'background',
+  PROFICIENCIES: 'proficiencies',
+  STATS: 'stats',
+  SPELLS: 'spells',
+  GEAR: 'gear',
   SUMMARY: 'summary',
 };
 
@@ -33,9 +36,12 @@ export const STEP_META = [
   { id: SLIDE_IDS.SPECIES, label: 'Species', short: '02' },
   { id: SLIDE_IDS.LINEAGE, label: 'Lineage', short: '03' },
   { id: SLIDE_IDS.CLASS, label: 'Class', short: '04' },
-  { id: SLIDE_IDS.SUBCLASS, label: 'Subclass', short: '05' },
-  { id: SLIDE_IDS.BACKGROUND, label: 'Background', short: '06' },
-  { id: SLIDE_IDS.SUMMARY, label: 'Summary', short: '07' },
+  { id: SLIDE_IDS.BACKGROUND, label: 'Background', short: '05' },
+  { id: SLIDE_IDS.PROFICIENCIES, label: 'Proficiencies', short: '06' },
+  { id: SLIDE_IDS.STATS, label: 'Stats', short: '07' },
+  { id: SLIDE_IDS.SPELLS, label: 'Spells', short: '08' },
+  { id: SLIDE_IDS.GEAR, label: 'Gear', short: '09' },
+  { id: SLIDE_IDS.SUMMARY, label: 'Summary', short: '10' },
 ];
 
 export const PRESENTATIONS = [

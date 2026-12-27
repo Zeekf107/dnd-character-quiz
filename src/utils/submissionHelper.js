@@ -1,4 +1,14 @@
 import { DM_CONFIG } from '../data/dndData';
+import {
+  ARMOR_CATALOG,
+  calculateArmorClass,
+  calculateLevel1Hp,
+} from '../data/gearData';
+import {
+  formatModifier,
+  getAutomaticSpeciesSpells,
+  STAT_CODES,
+} from '../data/level1Data';
 import { buildCharacterNarrative } from './narrativeBuilder';
 
 export function resolveCharacterName(rawName) {
@@ -19,10 +29,9 @@ export function formatBuildSummary(character, rawName, customPresentationNote = 
     ? character.lineage.name
     : character.species && (!character.species.lineages || character.species.lineages.length === 0)
       ? 'Standard Lineage'
-      : 'None';
+      : 'Standard Lineage';
 
   const cls = character.classChoice ? character.classChoice.name : 'Not selected';
-  const subclass = character.subclass ? character.subclass.name : 'Not selected';
   const background = character.background ? character.background.name : 'Not selected';
   const originFeat = character.background ? character.background.originFeat : '—';
   const primaryStat = character.classChoice ? character.classChoice.primaryStat : '—';
@@ -30,23 +39,91 @@ export function formatBuildSummary(character, rawName, customPresentationNote = 
   const hitDie = character.classChoice ? character.classChoice.hitDie : '—';
 
   const lines = [
-    `=== D&D 5e (2024) CHARACTER CONCEPT ===`,
+    `=== D&D 5e (2024) LEVEL 1 CHARACTER ===`,
     `Character Name : ${name}`,
     `Campaign       : ${DM_CONFIG.campaignTitle}`,
     `Gender         : ${presentation}`,
     `Species        : ${species}`,
     `Lineage        : ${lineage}`,
-    `Class          : ${cls} (Primary: ${primaryStat} | Hit Die: ${hitDie})`,
-    `Subclass (Lv3) : ${subclass}`,
+    `Class          : ${cls} (Lv 1 | Primary: ${primaryStat} | Hit Die: ${hitDie})`,
     `Combat Role    : ${role}`,
     `Background     : ${background}`,
     `Origin Feat    : ${originFeat}`,
   ];
 
-  if (character.background) {
-    lines.push(`Skills         : ${character.background.skills}`);
-    lines.push(`Ability Boosts : ${character.background.stats}`);
+  // Ability Scores
+  if (character.stats?.base) {
+    const statLine = STAT_CODES.map((code) => {
+      const total = (character.stats.base[code] ?? 8) + (character.stats.bonuses?.[code] ?? 0);
+      return `${code} ${total} (${formatModifier(total)})`;
+    }).join(' | ');
+    lines.push(`Ability Scores : ${statLine}`);
+  }
+
+  // Proficiencies
+  const bgSkills = character.background?.skills
+    ? character.background.skills.split(',').map((s) => s.trim()).filter(Boolean)
+    : [];
+  const allSkills = Array.from(
+    new Set([
+      ...bgSkills,
+      ...(character.proficiencies?.classSkills || []),
+      ...(character.proficiencies?.speciesSkill ? [character.proficiencies.speciesSkill] : []),
+      ...(character.proficiencies?.skilledSkills || []),
+    ]),
+  ).sort();
+  if (allSkills.length > 0) {
+    lines.push(`Skills         : ${allSkills.join(', ')}`);
+  }
+  if (character.proficiencies?.expertiseSkills?.length > 0) {
+    lines.push(`Expertise      : ${character.proficiencies.expertiseSkills.join(', ')}`);
+  }
+  if (character.background?.tool) {
     lines.push(`Tool Prof.     : ${character.background.tool}`);
+  }
+
+  // Level 1 Spells
+  const autoSpells = getAutomaticSpeciesSpells(character.species, character.lineage).map(
+    (s) => s.name,
+  );
+  const cantrips = [
+    ...autoSpells,
+    ...(character.spells?.classCantrips || []),
+    ...(character.spells?.featCantrips || []),
+  ];
+  const level1Spells = [
+    ...(character.spells?.classLevel1 || []),
+    ...(character.spells?.featLevel1 || []),
+  ];
+  if (cantrips.length > 0) {
+    lines.push(`Cantrips       : ${Array.from(new Set(cantrips)).join(', ')}`);
+  }
+  if (level1Spells.length > 0) {
+    lines.push(`1st-Lvl Spells : ${Array.from(new Set(level1Spells)).join(', ')}`);
+  }
+
+  // Starting Gear & AC
+  if (character.gear || character.stats?.base) {
+    const finalStats = Object.fromEntries(
+      STAT_CODES.map((code) => [
+        code,
+        (character.stats?.base?.[code] ?? 8) + (character.stats?.bonuses?.[code] ?? 0),
+      ]),
+    );
+    const armorObj = ARMOR_CATALOG.find((a) => a.id === character.gear?.armorId);
+    const acInfo = calculateArmorClass(
+      character.classChoice?.id,
+      character.gear?.armorId,
+      character.gear?.shield,
+      finalStats,
+    );
+    const hpInfo = calculateLevel1Hp(character, finalStats);
+    const armorLabel = `${armorObj?.name || 'Unarmored'}${character.gear?.shield ? ' + Shield' : ''} (AC ${acInfo.ac})`;
+    lines.push(`Max HP (Lv 1)  : ${hpInfo.hp} [${hpInfo.formula}]`);
+    lines.push(`Armor & AC     : ${armorLabel}`);
+    if (character.gear?.weapons?.length > 0) {
+      lines.push(`Weapons        : ${character.gear.weapons.join(', ')}`);
+    }
   }
 
   const narrative = buildCharacterNarrative(character, rawName);
@@ -59,6 +136,7 @@ export function formatBuildSummary(character, rawName, customPresentationNote = 
     }
   }
 
+  lines.push(`Note: Subclasses unlock at Level 3 in D&D 2024 rules.`);
   lines.push(`=======================================`);
   lines.push(`Forged with Chronicles of the Realm (2024 Rules)`);
 
@@ -67,19 +145,12 @@ export function formatBuildSummary(character, rawName, customPresentationNote = 
 
 export function buildMailtoLink(character, rawName, customPresentationNote = '') {
   const name = resolveCharacterName(rawName);
-  const subject = `[D&D 2024 Build] ${name} — ${character.species?.name || 'Hero'} ${character.classChoice?.name || ''}`.trim();
+  const subject = `[D&D 2024 Lv1] ${name} — ${character.species?.name || 'Hero'} ${character.classChoice?.name || ''}`.trim();
   const body = formatBuildSummary(character, rawName, customPresentationNote);
 
   return `mailto:${encodeURIComponent(DM_CONFIG.dmEmail)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }
 
-/**
- * Unified submission helper.
- * Default mode is zero-cost `mailto:`. To upgrade to Formspree or EmailJS later:
- *   1. Update DM_CONFIG.submissionMode in src/data/dndData.js
- *   2. Add your endpoint URL in DM_CONFIG.formspreeEndpoint
- *   3. Handle the response right here!
- */
 export async function sendBuildToDM(character, rawName, customPresentationNote = '') {
   const name = resolveCharacterName(rawName);
   const summary = formatBuildSummary(character, rawName, customPresentationNote);
@@ -90,11 +161,11 @@ export async function sendBuildToDM(character, rawName, customPresentationNote =
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
       body: JSON.stringify({
         characterName: name,
+        level: 1,
         summary,
         species: character.species?.name,
         lineage: character.lineage?.name || 'Standard Lineage',
         className: character.classChoice?.name,
-        subclass: character.subclass?.name,
         background: character.background?.name,
       }),
     });
@@ -104,7 +175,6 @@ export async function sendBuildToDM(character, rawName, customPresentationNote =
     return { method: 'formspree', ok: true };
   }
 
-  // Zero-cost default: open pre-filled email client via mailto:
   const mailtoUrl = buildMailtoLink(character, rawName, customPresentationNote);
   window.location.href = mailtoUrl;
   return { method: 'mailto', ok: true, mailtoUrl };

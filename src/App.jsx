@@ -9,13 +9,18 @@ import {
   STEP_META,
 } from './data/dndData';
 import AbilityScoresDrawer from './components/AbilityScoresDrawer';
+import AbilityScoresSlide from './components/AbilityScoresSlide';
 import ChoiceCard from './components/ChoiceCard';
+import GearSlide from './components/GearSlide';
 import HeroFinderQuizModal from './components/HeroFinderQuizModal';
 import InspectionModal from './components/InspectionModal';
 import IntroSlide from './components/IntroSlide';
+import ProficienciesSlide from './components/ProficienciesSlide';
+import SpellsSlide from './components/SpellsSlide';
 import { StatPopupModal } from './components/StatLinks';
 import SummarySheet from './components/SummarySheet';
 import TopHudBar from './components/TopHudBar';
+import { DEFAULT_BASE_STATS } from './data/level1Data';
 import { resolveSpeciesPortraitKey } from './utils/portraitRegistry';
 import { generateRandomHero } from './utils/randomizeHero';
 
@@ -26,6 +31,28 @@ const INITIAL_CHARACTER = {
   classChoice: null,
   subclass: null,
   background: null,
+  proficiencies: {
+    classSkills: [],
+    speciesSkill: null,
+    skilledSkills: [],
+    expertiseSkills: [],
+  },
+  stats: {
+    base: { ...DEFAULT_BASE_STATS },
+    bonusMode: '2-1',
+    bonuses: {},
+  },
+  spells: {
+    classCantrips: [],
+    classLevel1: [],
+    featCantrips: [],
+    featLevel1: [],
+  },
+  gear: {
+    armorId: 'unarmored',
+    shield: false,
+    weapons: [],
+  },
 };
 
 function getStandardLineageOption(species) {
@@ -71,17 +98,23 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
-  function handleApplyQuizRecommendation(classChoice, subclass) {
+  function handleApplyQuizRecommendation(classChoice) {
     setCharacter((prev) => ({
       ...prev,
       classChoice,
-      subclass: subclass || null,
+      subclass: null,
+      proficiencies:
+        prev.classChoice?.id === classChoice.id
+          ? prev.proficiencies
+          : { ...prev.proficiencies, classSkills: [], expertiseSkills: [] },
+      spells:
+        prev.classChoice?.id === classChoice.id
+          ? prev.spells
+          : { ...prev.spells, classCantrips: [], classLevel1: [] },
     }));
-    const backgroundIdx = STEP_META.findIndex((s) => s.id === SLIDE_IDS.BACKGROUND);
-    setMaxReachedIndex((prev) => Math.max(prev, backgroundIdx));
+    const classIdx = STEP_META.findIndex((s) => s.id === SLIDE_IDS.CLASS);
+    setMaxReachedIndex((prev) => Math.max(prev, classIdx));
 
-    // Smart navigation: if they haven't picked a Species yet, guide them to Gender/Species;
-    // otherwise go straight to Background (or Summary if Background is already chosen).
     const nextSlide = !character.presentation
       ? SLIDE_IDS.PRESENTATION
       : !character.species
@@ -90,7 +123,7 @@ export default function App() {
           ? SLIDE_IDS.LINEAGE
           : !character.background
             ? SLIDE_IDS.BACKGROUND
-            : SLIDE_IDS.SUMMARY;
+            : SLIDE_IDS.PROFICIENCIES;
 
     setCurrentSlide(nextSlide);
     setInspectedItem(null);
@@ -157,7 +190,12 @@ export default function App() {
 
   const lineageOptions = useMemo(() => {
     if (!character.species) return [];
-    if (character.species.lineages && character.species.lineages.length > 0) {
+    // Aasimar Celestial Revelation unlocks at Level 3, so Level 1 uses unified Standard Lineage.
+    if (
+      character.species.id !== 'aasimar' &&
+      character.species.lineages &&
+      character.species.lineages.length > 0
+    ) {
       return character.species.lineages.map((lin) => ({
         ...lin,
         portraitKey: lin.portraitKey || activeSpeciesPortraitKey,
@@ -171,12 +209,6 @@ export default function App() {
     ];
   }, [character.species, activeSpeciesPortraitKey]);
 
-  // Dynamic 4 core 2024 subclasses for the approved class
-  const subclassOptions = useMemo(() => {
-    if (!character.classChoice) return [];
-    return character.classChoice.subclasses || [];
-  }, [character.classChoice]);
-
   // Handle "[A] APPROVE & CONTINUE" from InspectionModal
   function handleApproveItem(item) {
     switch (currentSlide) {
@@ -187,17 +219,20 @@ export default function App() {
       }
       case SLIDE_IDS.SPECIES: {
         const sameSpecies = character.species?.id === item.id;
+        const hasLv1Lineage =
+          item.id !== 'aasimar' && item.lineages && item.lineages.length > 0;
         setCharacter((prev) => ({
           ...prev,
           species: item,
-          // Preserve prior lineage ONLY if the user re-approved the same species
           lineage: sameSpecies
             ? prev.lineage
-            : item.lineages?.length
+            : hasLv1Lineage
               ? null
               : getStandardLineageOption(item),
+          proficiencies: sameSpecies
+            ? prev.proficiencies
+            : { ...prev.proficiencies, speciesSkill: null },
         }));
-        // If species has lineages, always visit Lineage slide; otherwise still show clean Standard Lineage slide
         goToSlide(SLIDE_IDS.LINEAGE);
         break;
       }
@@ -211,19 +246,34 @@ export default function App() {
         setCharacter((prev) => ({
           ...prev,
           classChoice: item,
-          subclass: sameClass ? prev.subclass : null,
+          subclass: null,
+          proficiencies: sameClass
+            ? prev.proficiencies
+            : { ...prev.proficiencies, classSkills: [], expertiseSkills: [] },
+          spells: sameClass
+            ? prev.spells
+            : { ...prev.spells, classCantrips: [], classLevel1: [] },
+          gear: sameClass
+            ? prev.gear
+            : { armorId: 'unarmored', shield: false, weapons: [] },
         }));
-        goToSlide(SLIDE_IDS.SUBCLASS);
-        break;
-      }
-      case SLIDE_IDS.SUBCLASS: {
-        setCharacter((prev) => ({ ...prev, subclass: item }));
         goToSlide(SLIDE_IDS.BACKGROUND);
         break;
       }
       case SLIDE_IDS.BACKGROUND: {
-        setCharacter((prev) => ({ ...prev, background: item }));
-        goToSlide(SLIDE_IDS.SUMMARY);
+        const sameBg = character.background?.id === item.id;
+        setCharacter((prev) => ({
+          ...prev,
+          background: item,
+          proficiencies: sameBg
+            ? prev.proficiencies
+            : { ...prev.proficiencies, skilledSkills: [] },
+          stats: sameBg ? prev.stats : { ...prev.stats, bonuses: {} },
+          spells: sameBg
+            ? prev.spells
+            : { ...prev.spells, featCantrips: [], featLevel1: [] },
+        }));
+        goToSlide(SLIDE_IDS.PROFICIENCIES);
         break;
       }
       default:
@@ -253,36 +303,31 @@ export default function App() {
       case SLIDE_IDS.LINEAGE:
         return {
           kicker: `STEP 03 • ${character.species?.name?.toUpperCase() || 'SPECIES'} LINEAGE`,
-          title: character.species?.lineages?.length
-            ? `Choose Your ${character.species.name} Lineage`
-            : `${character.species?.name || 'Species'} — Standard Lineage`,
+          title:
+            character.species?.id !== 'aasimar' && character.species?.lineages?.length
+              ? `Choose Your ${character.species.name} Lineage`
+              : `${character.species?.name || 'Species'} — Standard Lineage`,
           subtitle:
-            character.species?.lineagePrompt ||
-            'Review your unified 2024 lineage traits and continue to choose your Class.',
+            character.species?.id === 'aasimar'
+              ? 'Aasimar Celestial Revelation unlocks at Level 3 in 2024 rules — at Level 1 you begin with all core Aasimar traits.'
+              : character.species?.lineagePrompt ||
+                'Review your unified 2024 lineage traits and continue to choose your Class.',
           category: 'LINEAGE',
         };
       case SLIDE_IDS.CLASS:
         return {
-          kicker: 'STEP 04 • CLASS (2024 PHB)',
+          kicker: 'STEP 04 • CLASS (LEVEL 1)',
           title: 'Choose Your Class',
           subtitle:
-            'All 12 core classes with primary stat, hit die, and combat role. Click a card to inspect its playstyle feel.',
+            'All 12 core 2024 classes with primary stat, hit die, and role. Subclasses unlock at Level 3 — no need to pick one for Level 1!',
           category: 'CLASS',
-        };
-      case SLIDE_IDS.SUBCLASS:
-        return {
-          kicker: `STEP 05 • ${character.classChoice?.name?.toUpperCase() || 'CLASS'} SUBCLASS`,
-          title: `Choose Your ${character.classChoice?.name || 'Class'} Subclass`,
-          subtitle:
-            'Every 2024 PHB class unlocks one of 4 signature subclasses at 3rd level. Pick the path calling to your hero.',
-          category: 'SUBCLASS',
         };
       case SLIDE_IDS.BACKGROUND:
         return {
-          kicker: 'STEP 06 • BACKGROUND & ORIGIN FEAT',
+          kicker: 'STEP 05 • BACKGROUND & ORIGIN FEAT',
           title: 'Choose Your Background',
           subtitle:
-            'Your past defines your starting Origin Feat, skills, tool proficiency, and ability boosts.',
+            'Your past defines your starting Origin Feat, skills, tool proficiency, and eligible ability boosts.',
           category: 'BACKGROUND',
         };
       default:
@@ -329,13 +374,6 @@ export default function App() {
           gridClass: 'grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4',
           showPortrait: true,
           fallbackPortraitKey: activeSpeciesPortraitKey,
-        };
-      case SLIDE_IDS.SUBCLASS:
-        return {
-          items: subclassOptions,
-          selectedId: character.subclass?.id,
-          gridClass: 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4',
-          showPortrait: false,
         };
       case SLIDE_IDS.BACKGROUND:
         return {
@@ -411,13 +449,66 @@ export default function App() {
           />
         )}
 
+        {currentSlide === SLIDE_IDS.PROFICIENCIES && (
+          <ProficienciesSlide
+            character={character}
+            proficiencies={character.proficiencies}
+            onChangeProficiencies={(next) =>
+              setCharacter((prev) => ({ ...prev, proficiencies: next }))
+            }
+            onStatClick={(code) => setActiveStatPopup(code)}
+            onBack={() => goToSlide(SLIDE_IDS.BACKGROUND)}
+            onContinue={() => goToSlide(SLIDE_IDS.STATS)}
+            showBackToSummary={maxReachedIndex >= STEP_META.length - 1}
+            onBackToSummary={() => goToSlide(SLIDE_IDS.SUMMARY)}
+          />
+        )}
+
+        {currentSlide === SLIDE_IDS.STATS && (
+          <AbilityScoresSlide
+            character={character}
+            statsState={character.stats}
+            onChangeStats={(next) => setCharacter((prev) => ({ ...prev, stats: next }))}
+            onStatClick={(code) => setActiveStatPopup(code)}
+            onBack={() => goToSlide(SLIDE_IDS.PROFICIENCIES)}
+            onContinue={() => goToSlide(SLIDE_IDS.SPELLS)}
+            showBackToSummary={maxReachedIndex >= STEP_META.length - 1}
+            onBackToSummary={() => goToSlide(SLIDE_IDS.SUMMARY)}
+          />
+        )}
+
+        {currentSlide === SLIDE_IDS.SPELLS && (
+          <SpellsSlide
+            character={character}
+            spellsState={character.spells}
+            onChangeSpells={(next) => setCharacter((prev) => ({ ...prev, spells: next }))}
+            onStatClick={(code) => setActiveStatPopup(code)}
+            onBack={() => goToSlide(SLIDE_IDS.STATS)}
+            onContinue={() => goToSlide(SLIDE_IDS.GEAR)}
+            showBackToSummary={maxReachedIndex >= STEP_META.length - 1}
+            onBackToSummary={() => goToSlide(SLIDE_IDS.SUMMARY)}
+          />
+        )}
+
+        {currentSlide === SLIDE_IDS.GEAR && (
+          <GearSlide
+            character={character}
+            gearState={character.gear}
+            onChangeGear={(next) => setCharacter((prev) => ({ ...prev, gear: next }))}
+            onBack={() => goToSlide(SLIDE_IDS.SPELLS)}
+            onContinue={() => goToSlide(SLIDE_IDS.SUMMARY)}
+            showBackToSummary={maxReachedIndex >= STEP_META.length - 1}
+            onBackToSummary={() => goToSlide(SLIDE_IDS.SUMMARY)}
+          />
+        )}
+
         {slideHeader && currentOptions && (
           <section key={currentSlide} className="animate-rpg-in">
             {/* Compact Selected-So-Far Party Strip */}
             {(character.species || character.classChoice || character.presentation) && (
               <div className="mb-5 rpg-panel-deep px-3.5 py-2.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[0.72rem]">
                 <span className="font-pixel text-[0.48rem] text-[#A78BFA] uppercase">
-                  CURRENT BUILD:
+                  CURRENT BUILD (LV 1):
                 </span>
                 {character.presentation && (
                   <span className="text-[#E6C67E] font-medium">
@@ -435,7 +526,6 @@ export default function App() {
                 {character.classChoice && (
                   <span className="text-[#DDD6FE] font-medium">
                     {character.classChoice.name}
-                    {character.subclass ? ` — ${character.subclass.name}` : ''}
                   </span>
                 )}
                 {character.background && (
@@ -456,7 +546,7 @@ export default function App() {
                 {slideHeader.subtitle}
               </p>
 
-              {(currentSlide === SLIDE_IDS.CLASS || currentSlide === SLIDE_IDS.SUBCLASS) && (
+              {currentSlide === SLIDE_IDS.CLASS && (
                 <div className="mt-4 inline-flex flex-wrap items-center justify-center gap-2.5 rpg-panel-deep px-3.5 py-2">
                   <span className="text-xs text-[#C2D2DE]">Unsure which playstyle fits you?</span>
                   <button
@@ -551,9 +641,7 @@ export default function App() {
         item={inspectedItem}
         categoryLabel={slideHeader?.category || 'CHOICE'}
         fallbackPortraitKey={
-          currentSlide === SLIDE_IDS.CLASS || currentSlide === SLIDE_IDS.SUBCLASS
-            ? activeSpeciesPortraitKey
-            : undefined
+          currentSlide === SLIDE_IDS.CLASS ? activeSpeciesPortraitKey : undefined
         }
         customNoteValue={customPresentationNote}
         onCustomNoteChange={setCustomPresentationNote}
