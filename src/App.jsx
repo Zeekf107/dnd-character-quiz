@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
+import { Analytics } from '@vercel/analytics/react';
 import { ChevronLeft, ChevronRight, Compass, Dices } from 'lucide-react';
 import {
   BACKGROUNDS,
@@ -759,6 +760,9 @@ export default function App() {
         onClose={() => setActiveStatPopup(null)}
         onSelectStat={(code) => setActiveStatPopup(code)}
       />
+
+      {/* Vercel Web Analytics */}
+      <Analytics />
     </div>
   );
 }
