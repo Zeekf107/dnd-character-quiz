@@ -10,6 +10,9 @@ import {
   MAX_STARTING_WEAPONS,
 } from '../data/gearData';
 import { STAT_CODES } from '../data/level1Data';
+import { getArmorIconUrl } from '../utils/armorIconRegistry';
+import { getInstrumentIconUrl } from '../utils/instrumentIconRegistry';
+import { getWeaponIconUrl } from '../utils/weaponIconRegistry';
 
 export default function GearSlide({
   character,
@@ -175,13 +178,21 @@ export default function GearSlide({
                 type="button"
                 id="btn-toggle-shield"
                 onClick={toggleShield}
-                className={`inline-flex items-center gap-2 font-pixel text-[0.5rem] px-3 py-2 border-2 transition-all cursor-pointer ${
+                className={`inline-flex items-center gap-2 font-pixel text-[0.5rem] px-3 py-1.5 border-2 transition-all cursor-pointer ${
                   useShield
                     ? 'bg-[#2C4759] border-[#E6C67E] text-[#FFF8E7] shadow-[0_0_12px_rgba(201,162,91,0.28)]'
                     : 'bg-[#141D26] border-[#8A6C36]/70 text-[#A9BCCB] hover:border-[#E6C67E] hover:text-[#E6C67E]'
                 }`}
               >
-                <Shield className="w-3.5 h-3.5 text-[#E6C67E]" />
+                {getArmorIconUrl('shield') ? (
+                  <img
+                    src={getArmorIconUrl('shield')}
+                    alt="Shield"
+                    className="w-7 h-7 shrink-0 rounded-[2px] object-contain"
+                  />
+                ) : (
+                  <Shield className="w-3.5 h-3.5 text-[#E6C67E]" />
+                )}
                 <span>{useShield ? 'SHIELD EQUIPPED (+2 AC)' : '+ EQUIP SHIELD (+2 AC)'}</span>
               </button>
             )}
@@ -191,32 +202,43 @@ export default function GearSlide({
             {armors.map((armor) => {
               const isSelected = selectedArmor === armor.id;
               const strWarning = armor.strReq > 0 && finalStats.STR < armor.strReq;
+              const iconUrl = getArmorIconUrl(armor.id);
               return (
                 <button
                   key={armor.id}
                   type="button"
                   onClick={() => selectArmor(armor.id)}
-                  className={`text-left p-3 border-2 transition-all cursor-pointer ${
+                  className={`text-left p-2.5 border-2 transition-all cursor-pointer flex items-center gap-3 ${
                     isSelected
                       ? 'bg-[#2C4759] border-[#E6C67E] shadow-[0_0_14px_rgba(201,162,91,0.24)]'
                       : 'bg-[#1B2C38] border-[#8A6C36]/60 hover:border-[#E6C67E]'
                   }`}
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-display text-sm font-bold text-[#F1ECE1]">
-                      {armor.name}
-                    </span>
-                    {isSelected && <Check className="w-4 h-4 text-[#E6C67E] shrink-0" />}
-                  </div>
-                  <div className="mt-0.5 font-pixel text-[0.44rem] text-[#A78BFA] uppercase">
-                    {armor.category}
-                  </div>
-                  <p className="mt-1.5 text-xs text-[#C7D5DF] leading-snug">{armor.note}</p>
-                  {strWarning && (
-                    <p className="mt-1 text-[0.68rem] text-[#FCA5A5]">
-                      Note: STR {armor.strReq} recommended (−10 ft Speed if below)
-                    </p>
+                  {iconUrl && (
+                    <img
+                      src={iconUrl}
+                      alt={armor.name}
+                      className="w-12 h-12 shrink-0 rounded-[2px] object-contain"
+                      loading="lazy"
+                    />
                   )}
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-display text-sm font-bold text-[#F1ECE1] truncate">
+                        {armor.name}
+                      </span>
+                      {isSelected && <Check className="w-4 h-4 text-[#E6C67E] shrink-0" />}
+                    </div>
+                    <div className="mt-0.5 font-pixel text-[0.44rem] text-[#A78BFA] uppercase">
+                      {armor.category}
+                    </div>
+                    <p className="mt-1 text-xs text-[#C7D5DF] leading-snug">{armor.note}</p>
+                    {strWarning && (
+                      <p className="mt-1 text-[0.68rem] text-[#FCA5A5]">
+                        Note: STR {armor.strReq} recommended (−10 ft Speed if below)
+                      </p>
+                    )}
+                  </div>
                 </button>
               );
             })}
@@ -252,13 +274,14 @@ export default function GearSlide({
                 {list.map((weapon) => {
                   const isSelected = selectedWeapons.includes(weapon.name);
                   const isMaxed = !isSelected && selectedWeapons.length >= MAX_STARTING_WEAPONS;
+                  const iconUrl = getWeaponIconUrl(weapon.id);
                   return (
                     <button
                       key={weapon.id}
                       type="button"
                       disabled={isMaxed}
                       onClick={() => toggleWeapon(weapon.name)}
-                      className={`text-left p-3 border-2 transition-all ${
+                      className={`text-left p-2.5 border-2 transition-all flex items-center gap-3 ${
                         isSelected
                           ? 'bg-[#2C4759] border-[#E6C67E] shadow-[0_0_12px_rgba(201,162,91,0.22)] cursor-pointer'
                           : isMaxed
@@ -266,21 +289,33 @@ export default function GearSlide({
                             : 'bg-[#1B2C38] border-[#8A6C36]/60 hover:border-[#E6C67E] cursor-pointer'
                       }`}
                     >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-display text-sm font-bold text-[#F1ECE1]">
-                          {weapon.name}
-                        </span>
-                        {isSelected && <Check className="w-4 h-4 text-[#E6C67E] shrink-0" />}
+                      {iconUrl && (
+                        <img
+                          src={iconUrl}
+                          alt={weapon.name}
+                          className="w-12 h-12 shrink-0 rounded-[2px] object-contain"
+                          loading="lazy"
+                        />
+                      )}
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-display text-sm font-bold text-[#F1ECE1] truncate">
+                            {weapon.name}
+                          </span>
+                          {isSelected && <Check className="w-4 h-4 text-[#E6C67E] shrink-0" />}
+                        </div>
+                        <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                          <span className="font-pixel text-[0.44rem] text-[#E6C67E]">
+                            {weapon.damage}
+                          </span>
+                          <span className="font-pixel text-[0.42rem] px-1.5 py-0.5 bg-[#8B5CF6]/20 border border-[#8B5CF6]/70 text-[#DDD6FE]">
+                            {weapon.mastery.toUpperCase()}
+                          </span>
+                        </div>
+                        <p className="mt-1 text-[0.7rem] text-[#A9BCCB] leading-snug">
+                          {weapon.properties}
+                        </p>
                       </div>
-                      <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                        <span className="font-pixel text-[0.44rem] text-[#E6C67E]">
-                          {weapon.damage}
-                        </span>
-                        <span className="font-pixel text-[0.42rem] px-1.5 py-0.5 bg-[#8B5CF6]/20 border border-[#8B5CF6]/70 text-[#DDD6FE]">
-                          {weapon.mastery.toUpperCase()}
-                        </span>
-                      </div>
-                      <p className="mt-1 text-[0.7rem] text-[#A9BCCB]">{weapon.properties}</p>
                     </button>
                   );
                 })}
@@ -315,13 +350,14 @@ export default function GearSlide({
                 const isSelected = selectedInstruments.includes(inst.name);
                 const isMaxed =
                   !isSelected && selectedInstruments.length >= MAX_BARD_INSTRUMENTS;
+                const iconUrl = getInstrumentIconUrl(inst.id);
                 return (
                   <button
                     key={inst.id}
                     type="button"
                     disabled={isMaxed}
                     onClick={() => toggleInstrument(inst.name)}
-                    className={`text-left p-3 border-2 transition-all ${
+                    className={`text-left p-2.5 border-2 transition-all flex items-center gap-3 ${
                       isSelected
                         ? 'bg-[#2C4759] border-[#A78BFA] shadow-[0_0_12px_rgba(139,92,246,0.28)] cursor-pointer'
                         : isMaxed
@@ -329,18 +365,28 @@ export default function GearSlide({
                           : 'bg-[#1B2C38] border-[#8A6C36]/60 hover:border-[#A78BFA] cursor-pointer'
                     }`}
                   >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-display text-sm font-bold text-[#F1ECE1]">
-                        {inst.name}
-                      </span>
-                      {isSelected && <Check className="w-4 h-4 text-[#A78BFA] shrink-0" />}
+                    {iconUrl && (
+                      <img
+                        src={iconUrl}
+                        alt={inst.name}
+                        className="w-12 h-12 shrink-0 rounded-[2px] object-contain"
+                        loading="lazy"
+                      />
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-display text-sm font-bold text-[#F1ECE1] truncate">
+                          {inst.name}
+                        </span>
+                        {isSelected && <Check className="w-4 h-4 text-[#A78BFA] shrink-0" />}
+                      </div>
+                      <div className="mt-0.5 font-pixel text-[0.42rem] text-[#E6C67E] uppercase">
+                        {inst.style}
+                      </div>
+                      <p className="mt-1 text-[0.72rem] text-[#C2D2DE] leading-snug">
+                        {inst.note}
+                      </p>
                     </div>
-                    <div className="mt-0.5 font-pixel text-[0.42rem] text-[#E6C67E] uppercase">
-                      {inst.style}
-                    </div>
-                    <p className="mt-1 text-[0.72rem] text-[#C2D2DE] leading-snug">
-                      {inst.note}
-                    </p>
                   </button>
                 );
               })}
