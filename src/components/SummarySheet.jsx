@@ -4,6 +4,7 @@ import {
   Compass,
   Copy,
   Dices,
+  FileDown,
   Mail,
   RotateCcw,
   ScrollText,
@@ -29,6 +30,7 @@ import {
   STAT_CODES,
 } from '../data/level1Data';
 import { buildCharacterNarrative } from '../utils/narrativeBuilder';
+import { exportCharacterSheetPdf } from '../utils/pdfCharacterSheet';
 import {
   formatBuildSummary,
   resolveCharacterName,
@@ -102,17 +104,36 @@ export default function SummarySheet({
     }
   }
 
+  async function handleDownloadPdf() {
+    try {
+      const filename = await exportCharacterSheetPdf(
+        character,
+        characterName,
+        customPresentationNote,
+      );
+      setSendStatus(`Downloaded ${filename}! Ready to attach or print.`);
+      setTimeout(() => setSendStatus(null), 5000);
+    } catch (err) {
+      setSendStatus(`Could not generate PDF: ${err.message}`);
+    }
+  }
+
   async function handleSend() {
     try {
+      const filename = await exportCharacterSheetPdf(
+        character,
+        characterName,
+        customPresentationNote,
+      );
       const result = await sendBuildToDM(character, characterName, customPresentationNote);
       setSendStatus(
         result.method === 'formspree'
-          ? 'Sent directly to your DM!'
-          : `Opening your email client to send ${resolvedName} to ${DM_CONFIG.dmEmail}...`,
+          ? `Sent directly to your DM and downloaded ${filename}!`
+          : `Downloaded ${filename} and opening your email client to send ${resolvedName} to ${DM_CONFIG.dmEmail} — please attach the PDF to the email.`,
       );
-      setTimeout(() => setSendStatus(null), 5000);
+      setTimeout(() => setSendStatus(null), 8000);
     } catch (err) {
-      setSendStatus(`Could not send automatically: ${err.message}. Try Copy Summary!`);
+      setSendStatus(`Could not send automatically: ${err.message}. Try Copy Summary or Download PDF!`);
     }
   }
 
@@ -644,12 +665,12 @@ export default function SummarySheet({
             )}
 
             {/* Action Buttons */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
               <button
                 type="button"
                 id="btn-copy-summary"
                 onClick={handleCopy}
-                className="rpg-btn-secondary py-3.5 px-4"
+                className="rpg-btn-secondary py-3.5 px-3"
               >
                 {copied ? (
                   <>
@@ -666,9 +687,19 @@ export default function SummarySheet({
 
               <button
                 type="button"
+                id="btn-download-pdf"
+                onClick={handleDownloadPdf}
+                className="rpg-btn-arcane py-3.5 px-3"
+              >
+                <FileDown className="w-4 h-4" />
+                <span>DOWNLOAD PDF</span>
+              </button>
+
+              <button
+                type="button"
                 id="btn-send-dm"
                 onClick={handleSend}
-                className="rpg-btn-primary py-3.5 px-4"
+                className="rpg-btn-primary py-3.5 px-3"
               >
                 <Mail className="w-4 h-4" />
                 <span>SEND TO DM</span>
