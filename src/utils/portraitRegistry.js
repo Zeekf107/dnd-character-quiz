@@ -44,6 +44,30 @@ export function resolveSpeciesPortraitKey(speciesId, presentationId) {
 }
 
 /**
+ * Resolve a subrace / lineage portrait key for a given presentation.
+ * Checks `lineages/<presentation>/<species>/<lineage>`, then `lineages/<species>/<lineage>`,
+ * and falls back cleanly to the base species portrait.
+ */
+export function resolveLineagePortraitKey(speciesId, lineageId, presentationId) {
+  if (!speciesId) return null;
+  const cleanSpecies = speciesId.toLowerCase();
+  if (lineageId && lineageId !== 'standard-lineage') {
+    const cleanLineage = lineageId.toLowerCase();
+    if (presentationId) {
+      const genderedKey = `lineages/${presentationId.toLowerCase()}/${cleanSpecies}/${cleanLineage}`;
+      if (normalizedPortraits[genderedKey]) {
+        return genderedKey;
+      }
+    }
+    const defaultKey = `lineages/${cleanSpecies}/${cleanLineage}`;
+    if (normalizedPortraits[defaultKey]) {
+      return defaultKey;
+    }
+  }
+  return resolveSpeciesPortraitKey(speciesId, presentationId);
+}
+
+/**
  * List of loaded portrait keys (handy for debugging or displaying asset coverage).
  */
 export function getLoadedPortraitKeys() {

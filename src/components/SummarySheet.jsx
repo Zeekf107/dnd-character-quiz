@@ -36,7 +36,7 @@ import {
 } from '../utils/submissionHelper';
 import PortraitFrame from './PortraitFrame';
 import { StatLinksGroup } from './StatLinks';
-import { resolveSpeciesPortraitKey } from '../utils/portraitRegistry';
+import { resolveLineagePortraitKey } from '../utils/portraitRegistry';
 
 export default function SummarySheet({
   character,
@@ -238,8 +238,9 @@ export default function SummarySheet({
           <div className="mx-auto w-56 sm:w-64 lg:w-full space-y-3">
             <PortraitFrame
               portraitKey={character.classChoice?.portraitKey}
-              fallbackPortraitKey={resolveSpeciesPortraitKey(
+              fallbackPortraitKey={resolveLineagePortraitKey(
                 character.species?.id,
+                character.lineage?.id,
                 character.presentation?.id,
               )}
               icon={character.classChoice?.icon || character.species?.icon}

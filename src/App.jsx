@@ -25,7 +25,10 @@ import { StatPopupModal } from './components/StatLinks';
 import SummarySheet from './components/SummarySheet';
 import TopHudBar from './components/TopHudBar';
 import { DEFAULT_BASE_STATS } from './data/level1Data';
-import { resolveSpeciesPortraitKey } from './utils/portraitRegistry';
+import {
+  resolveLineagePortraitKey,
+  resolveSpeciesPortraitKey,
+} from './utils/portraitRegistry';
 import { generateRandomHero } from './utils/randomizeHero';
 
 const INITIAL_CHARACTER = {
@@ -218,7 +221,11 @@ export default function App() {
     ) {
       return character.species.lineages.map((lin) => ({
         ...lin,
-        portraitKey: lin.portraitKey || activeSpeciesPortraitKey,
+        portraitKey: resolveLineagePortraitKey(
+          character.species.id,
+          lin.id,
+          character.presentation?.id,
+        ),
       }));
     }
     return [
@@ -227,7 +234,7 @@ export default function App() {
         portraitKey: activeSpeciesPortraitKey,
       },
     ];
-  }, [character.species, activeSpeciesPortraitKey]);
+  }, [character.species, character.presentation?.id, activeSpeciesPortraitKey]);
 
   // Handle "[A] APPROVE & CONTINUE" from InspectionModal
   function handleApproveItem(item) {
