@@ -437,14 +437,18 @@ export default function App() {
         };
       case SLIDE_IDS.CLASS_FEATURE: {
         const isCleric = character.classChoice?.id === 'cleric';
-        const items = isCleric ? DIVINE_ORDERS : ELDRITCH_INVOCATIONS;
+        const items = (isCleric ? DIVINE_ORDERS : ELDRITCH_INVOCATIONS).map((feat) => ({
+          ...feat,
+          portraitKey: `features/${feat.id}`,
+        }));
         return {
           items,
           selectedId: character.classFeature?.id,
           gridClass: isCleric
             ? 'grid-cols-1 sm:grid-cols-2 max-w-3xl mx-auto'
             : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3',
-          showPortrait: false,
+          showPortrait: true,
+          fallbackPortraitKey: character.classChoice?.portraitKey,
         };
       }
       case SLIDE_IDS.BACKGROUND:
