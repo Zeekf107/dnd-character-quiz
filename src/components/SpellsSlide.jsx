@@ -1,4 +1,4 @@
-import { BookOpen, Check, ChevronLeft, ChevronRight, Lock, Sparkles, Wand } from 'lucide-react';
+import { BookOpen, Check, ChevronLeft, ChevronRight, Info, Lock, Sparkles, Wand } from 'lucide-react';
 import {
   BACKGROUND_MAGIC_INITIATE,
   CLASS_SPELLCASTING_LV1,
@@ -7,11 +7,37 @@ import {
 } from '../data/level1Data';
 import { StatBadge } from './StatLinks';
 
+function SpellInfoButton({ name, onInspectRule }) {
+  return (
+    <span
+      role="button"
+      tabIndex={0}
+      title={`View full 2024 PHB rules for ${name}`}
+      aria-label={`View rules for ${name}`}
+      onClick={(e) => {
+        e.stopPropagation();
+        onInspectRule?.({ kind: 'spell', name });
+      }}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          e.stopPropagation();
+          onInspectRule?.({ kind: 'spell', name });
+        }
+      }}
+      className="inline-flex items-center justify-center p-1 text-[#A78BFA] hover:text-[#E6C67E] hover:bg-[#101820]/70 border border-transparent hover:border-[#8A6C36]/70 transition-colors cursor-pointer shrink-0"
+    >
+      <Info className="w-3.5 h-3.5" />
+    </span>
+  );
+}
+
 export default function SpellsSlide({
   character,
   spellsState,
   onChangeSpells,
   onStatClick,
+  onInspectRule,
   onBack,
   onContinue,
   showBackToSummary,
@@ -117,14 +143,17 @@ export default function SpellsSlide({
               {autoSpeciesSpells.map((sp) => (
                 <div
                   key={`${sp.name}-${sp.source}`}
-                  className="rpg-panel-deep p-3 flex items-start gap-2.5 border-[#C9A25B]/80"
+                  className="rpg-panel-deep p-3 flex items-start justify-between gap-2 border-[#C9A25B]/80"
                 >
-                  <Lock className="w-4 h-4 text-[#E6C67E] shrink-0 mt-0.5" />
-                  <div className="min-w-0">
-                    <div className="font-display text-sm font-bold text-[#FFF4D6]">{sp.name}</div>
-                    <div className="font-pixel text-[0.44rem] text-[#A78BFA] mt-0.5">{sp.type}</div>
-                    <div className="text-[0.7rem] text-[#B8C9D6] mt-1">{sp.source}</div>
+                  <div className="flex items-start gap-2.5 min-w-0">
+                    <Lock className="w-4 h-4 text-[#E6C67E] shrink-0 mt-0.5" />
+                    <div className="min-w-0">
+                      <div className="font-display text-sm font-bold text-[#FFF4D6]">{sp.name}</div>
+                      <div className="font-pixel text-[0.44rem] text-[#A78BFA] mt-0.5">{sp.type}</div>
+                      <div className="text-[0.7rem] text-[#B8C9D6] mt-1">{sp.source}</div>
+                    </div>
                   </div>
+                  <SpellInfoButton name={sp.name} onInspectRule={onInspectRule} />
                 </div>
               ))}
             </div>
@@ -168,18 +197,25 @@ export default function SpellsSlide({
                     const selected = classCantrips.includes(spell.name);
                     const maxed = !selected && classCantrips.length >= classCasting.cantrips;
                     return (
-                      <button
+                      <div
                         key={spell.id}
-                        type="button"
-                        disabled={maxed}
-                        onClick={() =>
-                          toggleSpell('classCantrips', spell.name, classCasting.cantrips)
-                        }
+                        role="button"
+                        tabIndex={0}
+                        aria-disabled={maxed}
+                        onClick={() => {
+                          if (!maxed) toggleSpell('classCantrips', spell.name, classCasting.cantrips);
+                        }}
+                        onKeyDown={(e) => {
+                          if (!maxed && (e.key === 'Enter' || e.key === ' ')) {
+                            e.preventDefault();
+                            toggleSpell('classCantrips', spell.name, classCasting.cantrips);
+                          }
+                        }}
                         className={`text-left p-3 border-2 transition-all ${
                           selected
                             ? 'bg-[#2C4759] border-[#E6C67E] shadow-[0_0_12px_rgba(201,162,91,0.22)] cursor-pointer'
                             : maxed
-                              ? 'bg-[#141D26]/60 border-[#2C4759] opacity-60 cursor-not-allowed'
+                              ? 'bg-[#141D26]/60 border-[#2C4759] opacity-65 cursor-not-allowed'
                               : 'bg-[#1B2C38] border-[#8A6C36]/60 hover:border-[#E6C67E] cursor-pointer'
                         }`}
                       >
@@ -187,7 +223,10 @@ export default function SpellsSlide({
                           <span className="font-display text-sm font-bold text-[#F1ECE1]">
                             {spell.name}
                           </span>
-                          {selected && <Check className="w-4 h-4 text-[#E6C67E] shrink-0" />}
+                          <div className="flex items-center gap-1 shrink-0">
+                            {selected && <Check className="w-4 h-4 text-[#E6C67E]" />}
+                            <SpellInfoButton name={spell.name} onInspectRule={onInspectRule} />
+                          </div>
                         </div>
                         <div className="font-pixel text-[0.42rem] text-[#A78BFA] mt-0.5 uppercase">
                           {spell.school}
@@ -195,7 +234,7 @@ export default function SpellsSlide({
                         <p className="text-[0.72rem] text-[#C2D2DE] mt-1 leading-snug">
                           {spell.note}
                         </p>
-                      </button>
+                      </div>
                     );
                   })}
                 </div>
@@ -223,16 +262,25 @@ export default function SpellsSlide({
                     const selected = classLevel1.includes(spell.name);
                     const maxed = !selected && classLevel1.length >= classCasting.level1;
                     return (
-                      <button
+                      <div
                         key={spell.id}
-                        type="button"
-                        disabled={maxed}
-                        onClick={() => toggleSpell('classLevel1', spell.name, classCasting.level1)}
+                        role="button"
+                        tabIndex={0}
+                        aria-disabled={maxed}
+                        onClick={() => {
+                          if (!maxed) toggleSpell('classLevel1', spell.name, classCasting.level1);
+                        }}
+                        onKeyDown={(e) => {
+                          if (!maxed && (e.key === 'Enter' || e.key === ' ')) {
+                            e.preventDefault();
+                            toggleSpell('classLevel1', spell.name, classCasting.level1);
+                          }
+                        }}
                         className={`text-left p-3 border-2 transition-all ${
                           selected
                             ? 'bg-[#2C4759] border-[#E6C67E] shadow-[0_0_12px_rgba(201,162,91,0.22)] cursor-pointer'
                             : maxed
-                              ? 'bg-[#141D26]/60 border-[#2C4759] opacity-60 cursor-not-allowed'
+                              ? 'bg-[#141D26]/60 border-[#2C4759] opacity-65 cursor-not-allowed'
                               : 'bg-[#1B2C38] border-[#8A6C36]/60 hover:border-[#E6C67E] cursor-pointer'
                         }`}
                       >
@@ -240,7 +288,10 @@ export default function SpellsSlide({
                           <span className="font-display text-sm font-bold text-[#F1ECE1]">
                             {spell.name}
                           </span>
-                          {selected && <Check className="w-4 h-4 text-[#E6C67E] shrink-0" />}
+                          <div className="flex items-center gap-1 shrink-0">
+                            {selected && <Check className="w-4 h-4 text-[#E6C67E]" />}
+                            <SpellInfoButton name={spell.name} onInspectRule={onInspectRule} />
+                          </div>
                         </div>
                         <div className="font-pixel text-[0.42rem] text-[#A78BFA] mt-0.5 uppercase">
                           {spell.school}
@@ -248,7 +299,7 @@ export default function SpellsSlide({
                         <p className="text-[0.72rem] text-[#C2D2DE] mt-1 leading-snug">
                           {spell.note}
                         </p>
-                      </button>
+                      </div>
                     );
                   })}
                 </div>
@@ -281,25 +332,37 @@ export default function SpellsSlide({
                   const selected = featCantrips.includes(spell.name);
                   const maxed = !selected && featCantrips.length >= bgMagic.cantrips;
                   return (
-                    <button
+                    <div
                       key={`feat-c-${spell.id}`}
-                      type="button"
-                      disabled={maxed}
-                      onClick={() => toggleSpell('featCantrips', spell.name, bgMagic.cantrips)}
+                      role="button"
+                      tabIndex={0}
+                      aria-disabled={maxed}
+                      onClick={() => {
+                        if (!maxed) toggleSpell('featCantrips', spell.name, bgMagic.cantrips);
+                      }}
+                      onKeyDown={(e) => {
+                        if (!maxed && (e.key === 'Enter' || e.key === ' ')) {
+                          e.preventDefault();
+                          toggleSpell('featCantrips', spell.name, bgMagic.cantrips);
+                        }
+                      }}
                       className={`text-left px-3 py-2 border-2 transition-all ${
                         selected
                           ? 'bg-[#2C4759] border-[#A78BFA] text-[#FFF8E7] cursor-pointer'
                           : maxed
-                            ? 'bg-[#141D26]/60 border-[#2C4759] opacity-60 cursor-not-allowed'
+                            ? 'bg-[#141D26]/60 border-[#2C4759] opacity-65 cursor-not-allowed'
                             : 'bg-[#1B2C38] border-[#8A6C36]/60 hover:border-[#A78BFA] cursor-pointer'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2 text-xs font-semibold text-[#F1ECE1]">
                         <span>{spell.name}</span>
-                        {selected && <Check className="w-3.5 h-3.5 text-[#A78BFA]" />}
+                        <div className="flex items-center gap-1 shrink-0">
+                          {selected && <Check className="w-3.5 h-3.5 text-[#A78BFA]" />}
+                          <SpellInfoButton name={spell.name} onInspectRule={onInspectRule} />
+                        </div>
                       </div>
                       <div className="text-[0.68rem] text-[#A9BCCB] mt-0.5">{spell.note}</div>
-                    </button>
+                    </div>
                   );
                 })}
               </div>
@@ -319,25 +382,37 @@ export default function SpellsSlide({
                   const selected = featLevel1.includes(spell.name);
                   const maxed = !selected && featLevel1.length >= bgMagic.level1;
                   return (
-                    <button
+                    <div
                       key={`feat-l1-${spell.id}`}
-                      type="button"
-                      disabled={maxed}
-                      onClick={() => toggleSpell('featLevel1', spell.name, bgMagic.level1)}
+                      role="button"
+                      tabIndex={0}
+                      aria-disabled={maxed}
+                      onClick={() => {
+                        if (!maxed) toggleSpell('featLevel1', spell.name, bgMagic.level1);
+                      }}
+                      onKeyDown={(e) => {
+                        if (!maxed && (e.key === 'Enter' || e.key === ' ')) {
+                          e.preventDefault();
+                          toggleSpell('featLevel1', spell.name, bgMagic.level1);
+                        }
+                      }}
                       className={`text-left px-3 py-2 border-2 transition-all ${
                         selected
                           ? 'bg-[#2C4759] border-[#A78BFA] text-[#FFF8E7] cursor-pointer'
                           : maxed
-                            ? 'bg-[#141D26]/60 border-[#2C4759] opacity-60 cursor-not-allowed'
+                            ? 'bg-[#141D26]/60 border-[#2C4759] opacity-65 cursor-not-allowed'
                             : 'bg-[#1B2C38] border-[#8A6C36]/60 hover:border-[#A78BFA] cursor-pointer'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2 text-xs font-semibold text-[#F1ECE1]">
                         <span>{spell.name}</span>
-                        {selected && <Check className="w-3.5 h-3.5 text-[#A78BFA]" />}
+                        <div className="flex items-center gap-1 shrink-0">
+                          {selected && <Check className="w-3.5 h-3.5 text-[#A78BFA]" />}
+                          <SpellInfoButton name={spell.name} onInspectRule={onInspectRule} />
+                        </div>
                       </div>
                       <div className="text-[0.68rem] text-[#A9BCCB] mt-0.5">{spell.note}</div>
-                    </button>
+                    </div>
                   );
                 })}
               </div>

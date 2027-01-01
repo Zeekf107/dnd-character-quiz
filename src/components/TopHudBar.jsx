@@ -1,4 +1,4 @@
-import { BookOpen, Music, Sparkles, VolumeX } from 'lucide-react';
+import { BookOpen, Music, Sparkles, Swords, VolumeX } from 'lucide-react';
 import { STEP_META, SLIDE_IDS } from '../data/dndData';
 
 export default function TopHudBar({
@@ -6,6 +6,7 @@ export default function TopHudBar({
   maxReachedIndex,
   onJumpToSlide,
   onOpenStatsGuide,
+  onOpenActionsGuide,
   isMusicPlaying,
   onToggleMusic,
 }) {
@@ -102,9 +103,19 @@ export default function TopHudBar({
 
           <button
             type="button"
+            onClick={onOpenActionsGuide}
+            id="btn-open-actions-guide"
+            className="rpg-btn-secondary px-2.5 sm:px-3 py-2 text-[0.52rem] sm:text-[0.56rem] shrink-0"
+          >
+            <Swords className="w-3.5 h-3.5 text-[#E6C67E] shrink-0" />
+            <span className="hidden sm:inline">ACTIONS</span>
+          </button>
+
+          <button
+            type="button"
             onClick={onOpenStatsGuide}
             id="btn-open-stats-guide"
-            className="rpg-btn-arcane px-3 py-2 text-[0.56rem] shrink-0"
+            className="rpg-btn-arcane px-2.5 sm:px-3 py-2 text-[0.52rem] sm:text-[0.56rem] shrink-0"
           >
             <BookOpen className="w-3.5 h-3.5 shrink-0" />
             <span className="hidden sm:inline">STATS GUIDE</span>

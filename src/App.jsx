@@ -14,12 +14,14 @@ import {
 } from './data/dndData';
 import AbilityScoresDrawer from './components/AbilityScoresDrawer';
 import AbilityScoresSlide from './components/AbilityScoresSlide';
+import ActionsGuideDrawer from './components/ActionsGuideDrawer';
 import ChoiceCard from './components/ChoiceCard';
 import GearSlide from './components/GearSlide';
 import HeroFinderQuizModal from './components/HeroFinderQuizModal';
 import InspectionModal from './components/InspectionModal';
 import IntroSlide from './components/IntroSlide';
 import ProficienciesSlide from './components/ProficienciesSlide';
+import RulesPopupModal from './components/RulesPopupModal';
 import SpellsSlide from './components/SpellsSlide';
 import { StatPopupModal } from './components/StatLinks';
 import SummarySheet from './components/SummarySheet';
@@ -87,8 +89,10 @@ export default function App() {
   const [customPresentationNote, setCustomPresentationNote] = useState('');
   const [inspectedItem, setInspectedItem] = useState(null);
   const [isStatsGuideOpen, setIsStatsGuideOpen] = useState(false);
+  const [isActionsGuideOpen, setIsActionsGuideOpen] = useState(false);
   const [isQuizOpen, setIsQuizOpen] = useState(false);
   const [activeStatPopup, setActiveStatPopup] = useState(null);
+  const [activeRulePopup, setActiveRulePopup] = useState(null);
   const [isMusicPlaying, setIsMusicPlaying] = useState(false);
   const audioRef = useRef(null);
   const hasAutoStartedRef = useRef(false);
@@ -378,7 +382,7 @@ export default function App() {
             : 'Choose Your Eldritch Invocation',
           subtitle: isCleric
             ? 'Select your Cleric’s sacred training: Protector (Heavy Armor & Martial Weapons) or Thaumaturge (+1 cantrip & stronger Arcana/Religion).'
-            : 'Select your Warlock’s Level 1 Eldritch Invocation to shape your pact magic, weapon, familiar, or defenses.',
+            : 'Select your Warlock’s Level 1 Pact Boon invocation: Pact of the Blade, Pact of the Chain, or Pact of the Tome.',
           category: isCleric ? 'DIVINE ORDER' : 'INVOCATION',
         };
       }
@@ -504,6 +508,7 @@ export default function App() {
         maxReachedIndex={maxReachedIndex}
         onJumpToSlide={goToSlide}
         onOpenStatsGuide={() => setIsStatsGuideOpen(true)}
+        onOpenActionsGuide={() => setIsActionsGuideOpen(true)}
         isMusicPlaying={isMusicPlaying}
         onToggleMusic={handleToggleMusic}
       />
@@ -534,6 +539,7 @@ export default function App() {
             onStartOver={handleStartOver}
             onRandomize={handleRandomizeHero}
             onStatClick={(code) => setActiveStatPopup(code)}
+            onInspectRule={(rule) => setActiveRulePopup(rule)}
           />
         )}
 
@@ -571,6 +577,7 @@ export default function App() {
             spellsState={character.spells}
             onChangeSpells={(next) => setCharacter((prev) => ({ ...prev, spells: next }))}
             onStatClick={(code) => setActiveStatPopup(code)}
+            onInspectRule={(rule) => setActiveRulePopup(rule)}
             onBack={() => goToSlide(SLIDE_IDS.STATS)}
             onContinue={() => goToSlide(SLIDE_IDS.GEAR)}
             showBackToSummary={maxReachedIndex >= STEP_META.length - 1}
@@ -583,6 +590,7 @@ export default function App() {
             character={character}
             gearState={character.gear}
             onChangeGear={(next) => setCharacter((prev) => ({ ...prev, gear: next }))}
+            onInspectRule={(rule) => setActiveRulePopup(rule)}
             onBack={() => goToSlide(SLIDE_IDS.SPELLS)}
             onContinue={() => goToSlide(SLIDE_IDS.SUMMARY)}
             showBackToSummary={maxReachedIndex >= STEP_META.length - 1}
@@ -757,6 +765,13 @@ export default function App() {
         onClose={() => setIsStatsGuideOpen(false)}
       />
 
+      {/* Global Toggleable Actions & Combat Guide Drawer */}
+      <ActionsGuideDrawer
+        isOpen={isActionsGuideOpen}
+        onClose={() => setIsActionsGuideOpen(false)}
+        onSelectRule={(rule) => setActiveRulePopup(rule)}
+      />
+
       {/* Class & Subclass Quiz Modal (7 combat + utility questions) */}
       <HeroFinderQuizModal
         isOpen={isQuizOpen}
@@ -770,6 +785,12 @@ export default function App() {
         statCode={activeStatPopup}
         onClose={() => setActiveStatPopup(null)}
         onSelectStat={(code) => setActiveStatPopup(code)}
+      />
+
+      {/* Clickable Spell / Action / Mastery Rules Pop-up */}
+      <RulesPopupModal
+        item={activeRulePopup}
+        onClose={() => setActiveRulePopup(null)}
       />
 
       {/* Vercel Web Analytics */}

@@ -1,4 +1,4 @@
-import { Check, ChevronLeft, ChevronRight, Music, Shield, Sword } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, Info, Music, Shield, Sword } from 'lucide-react';
 import {
   calculateArmorClass,
   calculateLevel1Hp,
@@ -18,6 +18,7 @@ export default function GearSlide({
   character,
   gearState,
   onChangeGear,
+  onInspectRule,
   onBack,
   onContinue,
   showBackToSummary,
@@ -308,8 +309,25 @@ export default function GearSlide({
                           <span className="font-pixel text-[0.44rem] text-[#E6C67E]">
                             {weapon.damage}
                           </span>
-                          <span className="font-pixel text-[0.42rem] px-1.5 py-0.5 bg-[#8B5CF6]/20 border border-[#8B5CF6]/70 text-[#DDD6FE]">
-                            {weapon.mastery.toUpperCase()}
+                          <span
+                            role="button"
+                            tabIndex={0}
+                            title={`View ${weapon.mastery} mastery rules`}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onInspectRule?.({ kind: 'mastery', name: weapon.mastery });
+                            }}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter' || e.key === ' ') {
+                                e.preventDefault();
+                                e.stopPropagation();
+                                onInspectRule?.({ kind: 'mastery', name: weapon.mastery });
+                              }
+                            }}
+                            className="inline-flex items-center gap-1 font-pixel text-[0.42rem] px-1.5 py-0.5 bg-[#8B5CF6]/20 border border-[#8B5CF6]/70 text-[#DDD6FE] hover:bg-[#8B5CF6]/40 hover:border-[#E6C67E] transition-colors cursor-pointer"
+                          >
+                            <span>{weapon.mastery.toUpperCase()}</span>
+                            <Info className="w-2.5 h-2.5 opacity-80" />
                           </span>
                         </div>
                         <p className="mt-1 text-[0.7rem] text-[#A9BCCB] leading-snug">

@@ -46,9 +46,12 @@ export default function IntroSlide({ onBegin, onOpenQuiz, onRandomize }) {
         {/* Lower Intro Copy & Call to Action */}
         <div className="p-6 sm:p-8 text-center space-y-6">
           <p className="text-sm sm:text-base text-[#D4E0E8] max-w-2xl mx-auto leading-relaxed">
-            Forge your next adventurer step by step in a classic tactical RPG creator. Inspect
-            every species, lineage, class, 2024 subclass, and origin feat before sealing your
-            concept—then copy or email the finished chronicle straight to your Dungeon Master.
+            Welcome to the Dragon of Icespire Peak. This campaign offers the classic
+            dungeon-crawling, tavern, and job-board experience, set around the frontier town of
+            Phandalin on the Sword Coast, where a young white dragon named Cryovain has claimed
+            Icespire Hold and sent local monsters and orc raiders into chaos. To begin this
+            adventure, create your character. At the end, don&apos;t forget to email the details to
+            your DM. (That&apos;s me, Zeek!)
           </p>
 
           {/* Compact Feature Pips */}

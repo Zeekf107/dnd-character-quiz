@@ -49,6 +49,7 @@ export default function SummarySheet({
   onStartOver,
   onRandomize,
   onStatClick,
+  onInspectRule,
 }) {
   const [copied, setCopied] = useState(false);
   const [sendStatus, setSendStatus] = useState(null);
@@ -471,37 +472,60 @@ export default function SummarySheet({
                 )}
               </button>
 
-              <button
-                type="button"
-                onClick={() => onEditSlide(SLIDE_IDS.SPELLS)}
-                className="rpg-panel-deep p-3.5 text-left hover:border-[#E6C67E] transition-colors cursor-pointer space-y-1.5"
-                title="Click to edit Level 1 Spells"
-              >
+              <div className="rpg-panel-deep p-3.5 text-left hover:border-[#E6C67E] transition-colors space-y-1.5">
                 <div className="flex items-center justify-between">
                   <span className="font-pixel text-[0.5rem] text-[#E6C67E] uppercase">
                     Level 1 Spells
                   </span>
-                  <span className="font-pixel text-[0.44rem] text-[#A78BFA]">EDIT</span>
+                  <button
+                    type="button"
+                    onClick={() => onEditSlide(SLIDE_IDS.SPELLS)}
+                    className="font-pixel text-[0.44rem] text-[#A78BFA] hover:text-[#E6C67E] cursor-pointer"
+                  >
+                    EDIT
+                  </button>
                 </div>
                 {allCantrips.length === 0 && allLevel1Spells.length === 0 ? (
                   <p className="text-xs text-[#9EB3C2]">No Level 1 spells selected.</p>
                 ) : (
-                  <div className="space-y-1 text-xs text-[#D6E1E8] leading-snug">
+                  <div className="space-y-2 text-xs text-[#D6E1E8] leading-snug">
                     {allCantrips.length > 0 && (
-                      <p>
-                        <strong className="text-[#A78BFA]">Cantrips:</strong>{' '}
-                        {allCantrips.join(', ')}
-                      </p>
+                      <div>
+                        <strong className="text-[#A78BFA] block mb-1">Cantrips:</strong>
+                        <div className="flex flex-wrap gap-1.5">
+                          {allCantrips.map((spellName) => (
+                            <button
+                              key={`sum-c-${spellName}`}
+                              type="button"
+                              onClick={() => onInspectRule?.({ kind: 'spell', name: spellName })}
+                              className="px-2 py-0.5 text-[0.7rem] bg-[#101820] border border-[#8B5CF6]/70 text-[#EDE9FE] hover:border-[#E6C67E] hover:text-[#FFF8E7] transition-colors cursor-pointer"
+                            >
+                              {spellName}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
                     )}
                     {allLevel1Spells.length > 0 && (
-                      <p>
-                        <strong className="text-[#E6C67E]">1st Level:</strong>{' '}
-                        {allLevel1Spells.join(', ')}
-                      </p>
+                      <div>
+                        <strong className="text-[#E6C67E] block mb-1">1st Level:</strong>
+                        <div className="flex flex-wrap gap-1.5">
+                          {allLevel1Spells.map((spellName) => (
+                            <button
+                              key={`sum-l1-${spellName}`}
+                              type="button"
+                              onClick={() => onInspectRule?.({ kind: 'spell', name: spellName })}
+                              className="px-2 py-0.5 text-[0.7rem] bg-[#101820] border border-[#C9A25B]/70 text-[#FFF4D6] hover:border-[#E6C67E] transition-colors cursor-pointer"
+                            >
+                              {spellName}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
                     )}
                   </div>
                 )}
-              </button>
+              </div>
             </div>
 
             {/* Level 1 Starting Gear & Armor Class */}

@@ -9,7 +9,7 @@
 export const DM_CONFIG = {
   // Dungeon Master email address for mailto: submissions
   dmEmail: 'gonzalo.fiol2@gmail.com',
-  campaignTitle: 'New Campaign',
+  campaignTitle: 'Dragon of Icespire Peak',
   // Set to 'mailto' (zero-cost default). Structured so you can easily swap to
   // 'formspree' or 'emailjs' in src/utils/submissionHelper.js later.
   submissionMode: 'mailto',
@@ -53,36 +53,6 @@ export const DIVINE_ORDERS = [
 
 export const ELDRITCH_INVOCATIONS = [
   {
-    id: 'armor-of-shadows',
-    name: 'Armor of Shadows',
-    tag: 'DEFENSE',
-    accent: '#60A5FA',
-    icon: 'Shield',
-    summary: 'Cast Mage Armor on yourself at will without spending a spell slot.',
-    description:
-      'Wreathe yourself in protective arcane force whenever danger threatens. You can cast Mage Armor on yourself at will without expending a spell slot (AC 13 + DEX).',
-    traits: [
-      { label: 'Effect', value: 'Cast Mage Armor on self at will (no slot)' },
-      { label: 'Prerequisite', value: 'None (Level 1 eligible)' },
-      { label: 'Playstyle', value: 'Higher reliable AC without light armor' },
-    ],
-  },
-  {
-    id: 'eldritch-mind',
-    name: 'Eldritch Mind',
-    tag: 'FOCUS',
-    accent: '#A78BFA',
-    icon: 'Eye',
-    summary: 'Advantage on Constitution saves to maintain Concentration.',
-    description:
-      'Your mind is steeled by eldritch discipline. You have Advantage on Constitution saving throws that you make to maintain Concentration on a spell.',
-    traits: [
-      { label: 'Effect', value: 'Advantage on Concentration saving throws' },
-      { label: 'Prerequisite', value: 'None (Level 1 eligible)' },
-      { label: 'Playstyle', value: 'Keeps Hex and control spells locked in reliably' },
-    ],
-  },
-  {
     id: 'pact-of-the-blade',
     name: 'Pact of the Blade',
     tag: 'MELEE',
@@ -125,21 +95,6 @@ export const ELDRITCH_INVOCATIONS = [
       { label: 'Effect', value: '+3 cantrips & +2 1st-level Ritual spells from any list' },
       { label: 'Prerequisite', value: 'None (Level 1 eligible)' },
       { label: 'Playstyle', value: 'Maximum arcane utility and ritual problem-solving' },
-    ],
-  },
-  {
-    id: 'lessons-of-the-first-ones',
-    name: 'Lessons of the First Ones',
-    tag: 'FEAT',
-    accent: '#E8C56E',
-    icon: 'Star',
-    summary: 'Gain an additional Origin Feat of your choice.',
-    description:
-      'You have received ancient knowledge from an elder entity of the multiverse, granting you one Origin Feat of your choice (such as Alert, Lucky, Tough, Skilled, or Magic Initiate).',
-    traits: [
-      { label: 'Effect', value: 'Gain 1 bonus Origin Feat at Level 1' },
-      { label: 'Prerequisite', value: 'None (Level 1 eligible)' },
-      { label: 'Playstyle', value: 'Flexible customization for any Warlock build' },
     ],
   },
 ];
